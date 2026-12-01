@@ -1,0 +1,15 @@
+[build]
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/api/meta/connect"
+  to = "/.netlify/functions/meta-oauth-start"
+  status = 200
+
+[[redirects]]
+  from = "/api/meta/callback"
+  to = "/.netlify/functions/meta-oauth-callback"
+  status = 200
