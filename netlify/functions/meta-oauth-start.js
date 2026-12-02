@@ -1,6 +1,7 @@
 exports.handler = async () => {
   const appId = process.env.META_APP_ID;
   const siteUrl = process.env.URL || process.env.SITE_URL;
+  const configId = process.env.META_LOGIN_CONFIG_ID || '1406857187969721';
   if (!appId || !siteUrl) return { statusCode: 500, body: 'Missing META_APP_ID or SITE_URL environment variable.' };
   const redirectUri = `${siteUrl}/.netlify/functions/meta-oauth-callback`;
   const state = require('crypto').randomBytes(24).toString('hex');
@@ -9,8 +10,8 @@ exports.handler = async () => {
   url.searchParams.set('redirect_uri', redirectUri);
   url.searchParams.set('state', state);
   url.searchParams.set('response_type', 'code');
-  url.searchParams.set('auth_type', 'rerequest');
-  url.searchParams.set('scope', 'public_profile,pages_show_list,pages_read_engagement,pages_manage_posts');
+  url.searchParams.set('config_id', configId);
+  url.searchParams.set('override_default_response_type', 'true');
   return {
     statusCode: 302,
     headers: {
