@@ -5,7 +5,7 @@ exports.handler = async (event) => {
   const state = params.get('state');
   const cookie = event.headers.cookie || event.headers.Cookie || '';
   const appSecret = process.env.META_APP_SECRET;
-  const cookieValue = cookie.match(/(?:^|;\\s*)meta_oauth_state=([^;]+)/)?.[1];
+  const cookieValue = cookie.match(/(?:^|;\s*)meta_oauth_state=([^;]+)/)?.[1];
   let ownerUserId = null;
   try {
     const [payload, signature] = decodeURIComponent(cookieValue || '').split('.');
