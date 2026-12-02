@@ -11,3 +11,7 @@ ALTER TABLE public.meta_connections
 -- The Netlify OAuth callback upserts one row per provider.
 CREATE UNIQUE INDEX IF NOT EXISTS meta_connections_provider_uidx
   ON public.meta_connections (provider);
+
+-- Allow only the trusted Netlify server role to read and save Meta tokens.
+-- Do NOT grant these privileges to anon or authenticated.
+GRANT SELECT, INSERT, UPDATE ON TABLE public.meta_connections TO service_role;
