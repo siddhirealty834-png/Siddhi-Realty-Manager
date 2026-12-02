@@ -1,0 +1,8 @@
+{
+  "name": "Siddhi Realty Property Manager",
+  "short_name": "Siddhi Realty",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f5",
+  "theme_color": "#123b35"
+}
