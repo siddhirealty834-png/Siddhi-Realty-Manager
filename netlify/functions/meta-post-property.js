@@ -67,7 +67,6 @@ exports.handler = async (event) => {
       p.carpet_area ? 'Carpet Area: ' + p.carpet_area + ' sq.ft.' : '',
       p.builtup_area ? 'Built-up Area: ' + p.builtup_area + ' sq.ft.' : '',
       p.furnishing ? 'Furnishing: ' + p.furnishing : '',
-      p.details ? String(p.details).slice(0, 700) : '',
       'Contact Siddhi Realty for details.',
       'View property: ' + ((process.env.URL || process.env.SITE_URL || '').replace(/\/$/, '') + '/#property-' + encodeURIComponent(propertyId))
     ].filter(Boolean);
