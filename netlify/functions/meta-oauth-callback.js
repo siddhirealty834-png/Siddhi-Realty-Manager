@@ -4,7 +4,16 @@ exports.handler = async (event) => {
   const code = params.get('code');
   const state = params.get('state');
   const cookie = event.headers.cookie || event.headers.Cookie || '';
-  const expected = cookie.match(/(?:^|;\s*)meta_oauth_state=([^;]+)/)?.[1];
+  const cookieValue = cookie.match(/(?:^|;\\s*)meta_oauth_state=([^;]+)/)?.[1];
+  let ownerUserId = null;
+  try {
+    const [payload, signature] = decodeURIComponent(cookieValue || '').split('.');
+    const expectedSignature = require('crypto').createHmac('sha256', appSecret || '').update(payload || '').digest('hex');
+    if (payload && signature && signature.length === expectedSignature.length && require('crypto').timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))) {
+      const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+      if (parsed.state === state && parsed.userId) ownerUserId = parsed.userId;
+    }
+  } catch (_) {}
   const siteUrl = (process.env.URL || process.env.SITE_URL || '').replace(/\/$/, '');
   const appId = process.env.META_APP_ID;
   const appSecret = process.env.META_APP_SECRET;
@@ -12,7 +21,7 @@ exports.handler = async (event) => {
   const page = (path) => ({ statusCode: 302, headers: { Location: siteUrl + path, 'Set-Cookie': clearCookie, 'Cache-Control': 'no-store' }, body: '' });
 
   if (params.get('error')) return page('/#facebook=denied');
-  if (!siteUrl || !appId || !appSecret || !code || !state || !expected || state !== expected) {
+  if (!siteUrl || !appId || !appSecret || !code || !state || !ownerUserId) {
     return { statusCode: 400, headers: { 'Content-Type': 'text/plain' }, body: 'Facebook login validation failed. Return to Siddhi Realty and try Connect Facebook Page again.' };
   }
 
@@ -77,6 +86,7 @@ exports.handler = async (event) => {
     }
 
     const row = {
+      owner_user_id: ownerUserId,
       provider: 'facebook',
       access_token: userToken,
       token_type: 'bearer',
