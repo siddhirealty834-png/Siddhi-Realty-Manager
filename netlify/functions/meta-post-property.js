@@ -21,7 +21,7 @@ exports.handler = async (event) => {
   }
 
   const authHeader = event.headers.authorization || event.headers.Authorization || '';
-  const userToken = authHeader.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const userToken = authHeader.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!userToken) return json(401, { error: 'Please sign in to Siddhi Realty before posting.' });
 
   try {
@@ -69,11 +69,11 @@ exports.handler = async (event) => {
       p.furnishing ? 'Furnishing: ' + p.furnishing : '',
       p.details ? String(p.details).slice(0, 700) : '',
       'Contact Siddhi Realty for details.',
-      'View property: ' + ((process.env.URL || process.env.SITE_URL || '').replace(/\\/$/, '') + '/#property-' + encodeURIComponent(propertyId))
+      'View property: ' + ((process.env.URL || process.env.SITE_URL || '').replace(/\/$/, '') + '/#property-' + encodeURIComponent(propertyId))
     ].filter(Boolean);
-    const caption = details.join('\\n');
+    const caption = details.join('\n');
     const photos = Array.isArray(p.photos) ? p.photos : [];
-    const firstPhoto = photos.map(x => typeof x === 'string' ? x : x?.url).find(x => typeof x === 'string' && /^https:\\/\\//i.test(x));
+    const firstPhoto = photos.map(x => typeof x === 'string' ? x : x?.url).find(x => typeof x === 'string' && /^https:\/\//i.test(x));
 
     const endpoint = firstPhoto ? graph + '/' + encodeURIComponent(connection.page_id) + '/photos' : graph + '/' + encodeURIComponent(connection.page_id) + '/feed';
     const params = new URLSearchParams();
