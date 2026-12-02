@@ -1,26 +1,103 @@
-const crypto = require('crypto');
+const graph = 'https://graph.facebook.com/v27.0';
 exports.handler = async (event) => {
   const params = new URLSearchParams(event.queryStringParameters || {});
   const code = params.get('code');
   const state = params.get('state');
   const cookie = event.headers.cookie || event.headers.Cookie || '';
-  const expected = cookie.match(/(?:^|;\s*)meta_oauth_state=([^;]+)/)?.[1];
-  const siteUrl = process.env.URL || process.env.SITE_URL;
-  const appId = process.env.META_APP_ID, appSecret = process.env.META_APP_SECRET;
-  if (!siteUrl || !appId || !appSecret || !code || !state || !expected || state !== expected) return { statusCode: 400, body: 'OAuth validation failed. Close this page and retry Connect.' };
-  const redirectUri = `${siteUrl}/.netlify/functions/meta-oauth-callback`;
-  const tokenUrl = new URL('https://graph.facebook.com/v27.0/oauth/access_token');
-  tokenUrl.searchParams.set('client_id', appId); tokenUrl.searchParams.set('client_secret', appSecret);
-  tokenUrl.searchParams.set('redirect_uri', redirectUri); tokenUrl.searchParams.set('code', code);
-  const tokenRes = await fetch(tokenUrl);
-  const tokenData = await tokenRes.json();
-  if (!tokenRes.ok || !tokenData.access_token) return { statusCode: 502, body: 'Meta token exchange failed. Please retry after checking the app configuration.' };
-  const supabaseUrl = process.env.SUPABASE_URL, serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !serviceKey) return { statusCode: 500, body: 'Missing Supabase server environment settings.' };
-  const saveRes = await fetch(`${supabaseUrl}/rest/v1/meta_connections?on_conflict=provider`, {
-    method: 'POST', headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify({ provider: 'facebook', access_token: tokenData.access_token, token_type: tokenData.token_type || 'bearer', expires_in: tokenData.expires_in || null, connected_at: new Date().toISOString() })
-  });
-  if (!saveRes.ok) return { statusCode: 502, body: 'Token obtained but secure storage failed. Check Supabase table and environment settings; do not share the token.' };
-  return { statusCode: 302, headers: { Location: `${siteUrl}/#platforms?facebook=connected`, 'Set-Cookie': 'meta_oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0' }, body: '' };
+  const expected = cookie.match(/(?:^|;\\s*)meta_oauth_state=([^;]+)/)?.[1];
+  const siteUrl = (process.env.URL || process.env.SITE_URL || '').replace(/\\/$/, '');
+  const appId = process.env.META_APP_ID;
+  const appSecret = process.env.META_APP_SECRET;
+  const clearCookie = 'meta_oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0';
+  const page = (path) => ({ statusCode: 302, headers: { Location: siteUrl + path, 'Set-Cookie': clearCookie, 'Cache-Control': 'no-store' }, body: '' });
+
+  if (params.get('error')) return page('/#facebook=denied');
+  if (!siteUrl || !appId || !appSecret || !code || !state || !expected || state !== expected) {
+    return { statusCode: 400, headers: { 'Content-Type': 'text/plain' }, body: 'Facebook login validation failed. Return to Siddhi Realty and try Connect Facebook Page again.' };
+  }
+
+  try {
+    const redirectUri = `${siteUrl}/.netlify/functions/meta-oauth-callback`;
+    const exchangeUrl = new URL(graph + '/oauth/access_token');
+    exchangeUrl.searchParams.set('client_id', appId);
+    exchangeUrl.searchParams.set('client_secret', appSecret);
+    exchangeUrl.searchParams.set('redirect_uri', redirectUri);
+    exchangeUrl.searchParams.set('code', code);
+    const exchangeRes = await fetch(exchangeUrl);
+    const exchangeData = await exchangeRes.json();
+    if (!exchangeRes.ok || !exchangeData.access_token) {
+      return { statusCode: 502, body: 'Facebook authorization succeeded, but token exchange failed. Check the Meta app settings and callback URL.' };
+    }
+
+    // Exchange the short-lived user token for a long-lived token before requesting Page tokens.
+    let userToken = exchangeData.access_token;
+    let userExpiresIn = exchangeData.expires_in || null;
+    const longUrl = new URL(graph + '/oauth/access_token');
+    longUrl.searchParams.set('grant_type', 'fb_exchange_token');
+    longUrl.searchParams.set('client_id', appId);
+    longUrl.searchParams.set('client_secret', appSecret);
+    longUrl.searchParams.set('fb_exchange_token', userToken);
+    const longRes = await fetch(longUrl);
+    const longData = await longRes.json();
+    if (longRes.ok && longData.access_token) {
+      userToken = longData.access_token;
+      userExpiresIn = longData.expires_in || userExpiresIn;
+    }
+
+    const meRes = await fetch(graph + '/me?fields=id,name&access_token=' + encodeURIComponent(userToken));
+    const me = await meRes.json();
+    if (!meRes.ok || !me.id) {
+      return { statusCode: 502, body: 'Facebook user profile could not be verified. Please reconnect and approve the requested permissions.' };
+    }
+
+    const pagesUrl = new URL(graph + '/me/accounts');
+    pagesUrl.searchParams.set('fields', 'id,name,access_token,tasks');
+    pagesUrl.searchParams.set('limit', '100');
+    pagesUrl.searchParams.set('access_token', userToken);
+    const pagesRes = await fetch(pagesUrl);
+    const pagesData = await pagesRes.json();
+    if (!pagesRes.ok) {
+      const detail = pagesData?.error?.message || 'Facebook did not return managed Pages.';
+      return { statusCode: 502, body: 'Facebook account connected, but Page access was not granted: ' + detail + '. Check Meta permissions and Page access.' };
+    }
+
+    const pages = Array.isArray(pagesData.data) ? pagesData.data : [];
+    const chosen = pages.find(p => p.access_token && (!Array.isArray(p.tasks) || p.tasks.includes('CREATE_CONTENT') || p.tasks.includes('MANAGE'))) || pages.find(p => p.access_token);
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!supabaseUrl || !serviceKey) {
+      return { statusCode: 500, body: 'Facebook login worked, but secure storage is not configured. Netlify needs SUPABASE_URL and a real SUPABASE_SERVICE_ROLE_KEY.' };
+    }
+
+    const row = {
+      provider: 'facebook',
+      access_token: userToken,
+      token_type: 'bearer',
+      expires_in: userExpiresIn,
+      token_expires_at: userExpiresIn ? new Date(Date.now() + Number(userExpiresIn) * 1000).toISOString() : null,
+      facebook_user_id: String(me.id),
+      page_id: chosen ? String(chosen.id) : null,
+      page_name: chosen ? String(chosen.name || '') : null,
+      page_access_token: chosen ? chosen.access_token : null,
+      granted_scopes: 'public_profile,pages_show_list,pages_read_engagement,pages_manage_posts',
+      connected_at: new Date().toISOString()
+    };
+    const saveRes = await fetch(`${supabaseUrl}/rest/v1/meta_connections?on_conflict=provider`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: 'Bearer ' + serviceKey,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify(row)
+    });
+    if (!saveRes.ok) {
+      const detail = await saveRes.text();
+      return { statusCode: 502, body: 'Facebook authorized, but secure token storage failed. Verify Netlify SUPABASE_SERVICE_ROLE_KEY and the Supabase SQL migration. Details: ' + detail.slice(0, 300) };
+    }
+    return chosen ? page('/#facebook=connected') : page('/#facebook=no-page');
+  } catch (_) {
+    return { statusCode: 500, body: 'Facebook connection could not be completed. Check the Netlify function logs and try again.' };
+  }
 };
