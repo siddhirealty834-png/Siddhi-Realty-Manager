@@ -23,7 +23,7 @@ GRANT SELECT, INSERT, UPDATE ON TABLE public.meta_connections TO service_role;
 
 -- Website can read only the non-secret status fields; never expose tokens.
 CREATE OR REPLACE VIEW public.meta_connection_status AS
-  SELECT provider, connected_at, page_id, page_name
+  SELECT provider, connected_at, page_id, page_name, granted_scopes
   FROM public.meta_connections;
 
 REVOKE ALL ON TABLE public.meta_connection_status FROM PUBLIC, anon, authenticated;
