@@ -8,6 +8,16 @@ exports.handler = async () => {
   url.searchParams.set('client_id', appId);
   url.searchParams.set('redirect_uri', redirectUri);
   url.searchParams.set('state', state);
-  url.searchParams.set('scope', 'public_profile');
-  return { statusCode: 302, headers: { Location: url.toString(), 'Set-Cookie': `meta_oauth_state=${state}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600` }, body: '' };
+  url.searchParams.set('response_type', 'code');
+  url.searchParams.set('auth_type', 'rerequest');
+  url.searchParams.set('scope', 'public_profile,pages_show_list,pages_read_engagement,pages_manage_posts');
+  return {
+    statusCode: 302,
+    headers: {
+      Location: url.toString(),
+      'Set-Cookie': `meta_oauth_state=${state}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600`,
+      'Cache-Control': 'no-store'
+    },
+    body: ''
+  };
 };
