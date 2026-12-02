@@ -2,6 +2,7 @@ exports.handler = async () => {
   const supabaseUrl = process.env.SUPABASE_URL;
   // Public key is safe here because the view excludes every token column.
   const publicKey = process.env.SUPABASE_ANON_KEY || 'sb_publishable_1oG5cJuXwGMipPLIyEDBEQ_FjaqfaCs';
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
   if (!supabaseUrl || !publicKey) {
     return { statusCode: 500, headers, body: JSON.stringify({ error: 'Supabase URL or public API key is missing from Netlify.' }) };
@@ -21,6 +22,13 @@ exports.handler = async () => {
     }
     const rows = await response.json();
     const row = Array.isArray(rows) ? rows[0] : null;
+    let serverRoleReady = false;
+    if (serviceKey) {
+      const privateCheck = await fetch(`${supabaseUrl}/rest/v1/meta_connections?select=provider&limit=1`, {
+        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, Accept: 'application/json' }
+      });
+      serverRoleReady = privateCheck.ok;
+    }
     return {
       statusCode: 200,
       headers,
@@ -29,6 +37,7 @@ exports.handler = async () => {
         page_id: row?.page_id || null,
         page_name: row?.page_name || null,
         has_page: !!(row?.page_id && row?.page_name),
+        server_role_ready: serverRoleReady,
         connected_at: row?.connected_at || null
       })
     };
