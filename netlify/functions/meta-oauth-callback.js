@@ -4,6 +4,7 @@ exports.handler = async (event) => {
   const code = params.get('code');
   const state = params.get('state');
   const cookie = event.headers.cookie || event.headers.Cookie || '';
+  const appSecret = process.env.META_APP_SECRET;
   const cookieValue = cookie.match(/(?:^|;\\s*)meta_oauth_state=([^;]+)/)?.[1];
   let ownerUserId = null;
   try {
@@ -16,7 +17,6 @@ exports.handler = async (event) => {
   } catch (_) {}
   const siteUrl = (process.env.URL || process.env.SITE_URL || '').replace(/\/$/, '');
   const appId = process.env.META_APP_ID;
-  const appSecret = process.env.META_APP_SECRET;
   const clearCookie = 'meta_oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0';
   const page = (path) => ({ statusCode: 302, headers: { Location: siteUrl + path, 'Set-Cookie': clearCookie, 'Cache-Control': 'no-store' }, body: '' });
 
