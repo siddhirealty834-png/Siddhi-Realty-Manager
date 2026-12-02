@@ -11,10 +11,15 @@ exports.handler = async () => {
       headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, Accept: 'application/json' }
     });
     if (!response.ok) {
-      let hint = 'Supabase request failed (HTTP ' + response.status + ').';
-      if (response.status === 404) hint += ' The meta_connections table or REST endpoint was not found.';
-      if (response.status === 401 || response.status === 403) hint += ' Check the Supabase service-role key configured in Netlify.';
-      return { statusCode: 502, headers, body: JSON.stringify({ error: hint }) };
+      const raw = await response.text();
+      let detail = '';
+      try {
+        const parsed = JSON.parse(raw);
+        detail = [parsed.code, parsed.message, parsed.details, parsed.hint].filter(Boolean).join(' | ');
+      } catch (_) {
+        detail = raw.slice(0, 500);
+      }
+      return { statusCode: 502, headers, body: JSON.stringify({ error: 'Supabase HTTP ' + response.status + ': ' + (detail || 'Unknown database request error') }) };
     }
     const rows = await response.json();
     return {
@@ -23,6 +28,6 @@ exports.handler = async () => {
       body: JSON.stringify({ connected: Array.isArray(rows) && rows.length > 0, connected_at: rows?.[0]?.connected_at || null })
     };
   } catch (error) {
-    return { statusCode: 500, headers, body: JSON.stringify({ error: 'Status function could not reach Supabase. Check the Netlify function logs and SUPABASE_URL.' }) };
+    return { statusCode: 500, headers, body: JSON.stringify({ error: 'Status function could not reach Supabase. Check Netlify function logs and Supabase environment settings.' }) };
   }
 };
