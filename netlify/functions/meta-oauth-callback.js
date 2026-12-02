@@ -4,8 +4,8 @@ exports.handler = async (event) => {
   const code = params.get('code');
   const state = params.get('state');
   const cookie = event.headers.cookie || event.headers.Cookie || '';
-  const expected = cookie.match(/(?:^|;\\s*)meta_oauth_state=([^;]+)/)?.[1];
-  const siteUrl = (process.env.URL || process.env.SITE_URL || '').replace(/\\/$/, '');
+  const expected = cookie.match(/(?:^|;\s*)meta_oauth_state=([^;]+)/)?.[1];
+  const siteUrl = (process.env.URL || process.env.SITE_URL || '').replace(/\/$/, '');
   const appId = process.env.META_APP_ID;
   const appSecret = process.env.META_APP_SECRET;
   const clearCookie = 'meta_oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0';
