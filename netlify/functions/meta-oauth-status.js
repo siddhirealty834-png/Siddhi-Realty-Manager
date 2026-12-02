@@ -8,7 +8,7 @@ exports.handler = async () => {
     return { statusCode: 500, headers, body: JSON.stringify({ error: 'Supabase URL or public API key is missing from Netlify.' }) };
   }
   try {
-    const response = await fetch(`${supabaseUrl}/rest/v1/meta_connection_status?provider=eq.facebook&select=provider,connected_at,page_id,page_name&limit=1`, {
+    const response = await fetch(`${supabaseUrl}/rest/v1/meta_connection_status?provider=eq.facebook&select=provider,connected_at,page_id,page_name,granted_scopes&limit=1`, {
       headers: { apikey: publicKey, Authorization: `Bearer ${publicKey}`, Accept: 'application/json' }
     });
     if (!response.ok) {
@@ -22,6 +22,9 @@ exports.handler = async () => {
     }
     const rows = await response.json();
     const row = Array.isArray(rows) ? rows[0] : null;
+    const requiredScopes = ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'];
+    const grantedScopes = String(row?.granted_scopes || '').split(',').filter(Boolean);
+    const missingPermissions = requiredScopes.filter(scope => !grantedScopes.includes(scope));
     let serverRoleReady = false;
     if (serviceKey) {
       const privateCheck = await fetch(`${supabaseUrl}/rest/v1/meta_connections?select=provider&limit=1`, {
@@ -37,6 +40,8 @@ exports.handler = async () => {
         page_id: row?.page_id || null,
         page_name: row?.page_name || null,
         has_page: !!(row?.page_id && row?.page_name),
+        granted_scopes: grantedScopes,
+        missing_permissions: missingPermissions,
         server_role_ready: serverRoleReady,
         connected_at: row?.connected_at || null
       })
