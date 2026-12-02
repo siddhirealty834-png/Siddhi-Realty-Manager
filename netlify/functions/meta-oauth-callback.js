@@ -50,18 +50,25 @@ exports.handler = async (event) => {
       return { statusCode: 502, body: 'Facebook user profile could not be verified. Please reconnect and approve the requested permissions.' };
     }
 
+    // Verify which permissions Meta actually granted; do not treat requested scopes as approved.
+    const permissionsRes = await fetch(graph + '/me/permissions?access_token=' + encodeURIComponent(userToken));
+    const permissionsData = await permissionsRes.json();
+    const grantedScopes = permissionsRes.ok && Array.isArray(permissionsData.data)
+      ? permissionsData.data.filter(x => x.status === 'granted').map(x => x.permission)
+      : [];
+
     const pagesUrl = new URL(graph + '/me/accounts');
     pagesUrl.searchParams.set('fields', 'id,name,access_token,tasks');
     pagesUrl.searchParams.set('limit', '100');
     pagesUrl.searchParams.set('access_token', userToken);
     const pagesRes = await fetch(pagesUrl);
     const pagesData = await pagesRes.json();
-    if (!pagesRes.ok) {
+    if (!pagesRes.ok && grantedScopes.includes('pages_show_list')) {
       const detail = pagesData?.error?.message || 'Facebook did not return managed Pages.';
-      return { statusCode: 502, body: 'Facebook account connected, but Page access was not granted: ' + detail + '. Check Meta permissions and Page access.' };
+      return { statusCode: 502, body: 'Facebook account connected, but Page lookup failed: ' + detail + '. Check the Facebook Page role and Meta app permissions.' };
     }
 
-    const pages = Array.isArray(pagesData.data) ? pagesData.data : [];
+    const pages = pagesRes.ok && Array.isArray(pagesData.data) ? pagesData.data : [];
     const chosen = pages.find(p => p.access_token && (!Array.isArray(p.tasks) || p.tasks.includes('CREATE_CONTENT') || p.tasks.includes('MANAGE'))) || pages.find(p => p.access_token);
     const supabaseUrl = process.env.SUPABASE_URL;
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -79,7 +86,7 @@ exports.handler = async (event) => {
       page_id: chosen ? String(chosen.id) : null,
       page_name: chosen ? String(chosen.name || '') : null,
       page_access_token: chosen ? chosen.access_token : null,
-      granted_scopes: 'public_profile,pages_show_list,pages_read_engagement,pages_manage_posts',
+      granted_scopes: grantedScopes.join(','),
       connected_at: new Date().toISOString()
     };
     const saveRes = await fetch(`${supabaseUrl}/rest/v1/meta_connections?on_conflict=provider`, {
