@@ -8,7 +8,7 @@ Add these under Site configuration → Environment variables, then trigger a fre
 
 - `WHATSAPP_PHONE_NUMBER_ID`: the production phone number ID shown by Meta for the registered business number (not the phone number itself).
 - `WHATSAPP_ACCESS_TOKEN`: a long-lived System User access token with the WhatsApp Business Messaging permission for the correct WhatsApp Business Account.
-- `WHATSAPP_API_VERSION`: optional; defaults to `v27.0`.
+- `WHATSAPP_API_VERSION`: optional; defaults to `v25.0`.
 
 Existing server variables are also required:
 
@@ -28,6 +28,7 @@ Do not put the access token in HTML, GitHub, chat, or browser local storage. If 
 ## Marketing Center
 
 - The WhatsApp status card checks the production phone number ID and token server-side.
+- The sender can select a property from the existing `properties` table, fill approved-template body parameters, and optionally attach the first public property photo when the approved template has an IMAGE header.
 - The sender submits one approved template message at a time.
 - The sender requires an explicit opt-in confirmation and accepts body parameters in order, one per line.
 - A successful API response means Meta accepted the message for delivery; it is not a guarantee that the recipient's device received/read it.
