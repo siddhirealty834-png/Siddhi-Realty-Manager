@@ -18,7 +18,7 @@ exports.handler = async (event) => {
   const siteUrl = (process.env.URL || process.env.SITE_URL || '').replace(/\/$/, '');
   const appId = process.env.META_APP_ID;
   const clearCookie = 'meta_oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0';
-  const page = (path) => ({ statusCode: 302, headers: { Location: siteUrl + (returnTo === '/marketing-center.html' ? returnTo + path : path), 'Set-Cookie': clearCookie, 'Cache-Control': 'no-store' }, body: '' });
+  const page = (path) => ({ statusCode: 302, headers: { Location: siteUrl + (returnTo === '/marketing-center.html' ? returnTo + path.replace(/^\\//, '') : path), 'Set-Cookie': clearCookie, 'Cache-Control': 'no-store' }, body: '' });
 
   if (params.get('error')) return page('/#facebook=denied');
   if (!siteUrl || !appId || !appSecret || !code || !state || !ownerUserId) {
