@@ -9,11 +9,11 @@ exports.handler = async (event) => {
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
   const accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
   const auth = event.headers.authorization || event.headers.Authorization || '';
-  const userToken = auth.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const userToken = auth.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!supabaseUrl || !publicKey) return json(500, { error: 'Supabase server settings are incomplete.' });
   if (!userToken) return json(401, { error: 'Please sign in to Siddhi Realty.' });
   try {
-    const userRes = await fetch(supabaseUrl.replace(/\\/$/, '') + '/auth/v1/user', { headers: { apikey: publicKey, Authorization: 'Bearer ' + userToken } });
+    const userRes = await fetch(supabaseUrl.replace(/\/$/, '') + '/auth/v1/user', { headers: { apikey: publicKey, Authorization: 'Bearer ' + userToken } });
     const user = await userRes.json();
     if (!userRes.ok || !allowed.has(String(user.email || '').toLowerCase())) return json(403, { error: 'This team account is not authorized.' });
     if (!phoneNumberId || !accessToken) return json(200, { connected: false, configured: false, missing: [!phoneNumberId ? 'WHATSAPP_PHONE_NUMBER_ID' : null, !accessToken ? 'WHATSAPP_ACCESS_TOKEN' : null].filter(Boolean), message: 'Add the WhatsApp Cloud API secrets in Netlify environment variables.' });
