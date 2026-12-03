@@ -6,7 +6,7 @@ exports.handler = async (event) => {
   const supabaseUrl=process.env.SUPABASE_URL, serviceKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
   const publicKey=process.env.SUPABASE_ANON_KEY||'sb_publishable_1oG5cJuXwGMipPLIyEDBEQ_FjaqfaCs';
   if(!supabaseUrl||!serviceKey||!publicKey)return json(500,{error:'Supabase server settings are incomplete.'});
-  const token=(event.headers.authorization||event.headers.Authorization||'').match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token=(event.headers.authorization||event.headers.Authorization||'').match(/^Bearer\s+(.+)$/i)?.[1];
   if(!token)return json(401,{error:'Please sign in before publishing.'});
   try{
     const userRes=await fetch(supabaseUrl+'/auth/v1/user',{headers:{apikey:publicKey,Authorization:'Bearer '+token}});
@@ -21,7 +21,7 @@ exports.handler = async (event) => {
     if(!cr.ok)return json(502,{error:'Could not read your saved Facebook Page connection.'});
     const conn=(await cr.json())?.[0];
     if(!conn?.page_id||!conn?.page_access_token)return json(409,{error:'Connect your Facebook Page first.'});
-    const message=(title?title+'\\n\\n':'')+caption;
+    const message=(title?title+'\n\n':'')+caption;
     const endpoint=media?graph+'/'+encodeURIComponent(conn.page_id)+'/photos':graph+'/'+encodeURIComponent(conn.page_id)+'/feed';
     const params=new URLSearchParams({access_token:conn.page_access_token});
     if(media){params.set('url',media);params.set('caption',message);params.set('published','true')}else params.set('message',message);
