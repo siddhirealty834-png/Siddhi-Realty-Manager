@@ -23,6 +23,9 @@ exports.handler = async (event) => {
     const url = new URL('https://www.facebook.com/v27.0/dialog/oauth');
     url.searchParams.set('client_id', appId); url.searchParams.set('redirect_uri', redirectUri); url.searchParams.set('state', state);
     url.searchParams.set('response_type', 'code'); url.searchParams.set('config_id', configId); url.searchParams.set('override_default_response_type', 'true');
+    // Ask Meta to show the permission review again when this app was previously authorized.
+    // Login for Business permissions are controlled by config_id in the Meta configuration.
+    url.searchParams.set('auth_type', 'rerequest');
     return { statusCode: 200, headers: { ...headers, 'Set-Cookie': 'meta_oauth_state=' + payload + '.' + signature + '; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600' }, body: JSON.stringify({ url: url.toString() }) };
   } catch (_) { return { statusCode: 502, headers, body: JSON.stringify({ error: 'Could not verify the Siddhi Realty login with Supabase.' }) }; }
 };
