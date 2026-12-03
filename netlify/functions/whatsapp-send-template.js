@@ -11,20 +11,20 @@ exports.handler = async (event) => {
   if (!supabaseUrl || !publicKey) return json(500, { error: 'Supabase server settings are incomplete.' });
   if (!phoneNumberId || !accessToken) return json(503, { error: 'WhatsApp Cloud API is not configured in Netlify yet.' });
   const auth = event.headers.authorization || event.headers.Authorization || '';
-  const userToken = auth.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const userToken = auth.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!userToken) return json(401, { error: 'Please sign in before sending.' });
   try {
-    const userRes = await fetch(supabaseUrl.replace(/\\/$/, '') + '/auth/v1/user', { headers: { apikey: publicKey, Authorization: 'Bearer ' + userToken } });
+    const userRes = await fetch(supabaseUrl.replace(/\/$/, '') + '/auth/v1/user', { headers: { apikey: publicKey, Authorization: 'Bearer ' + userToken } });
     const user = await userRes.json();
     if (!userRes.ok || !allowed.has(String(user.email || '').toLowerCase())) return json(403, { error: 'This team account is not authorized to send WhatsApp messages.' });
     let body;
     try { body = JSON.parse(event.body || '{}'); } catch (_) { return json(400, { error: 'Invalid request body.' }); }
-    const to = String(body.to || '').replace(/[\\s()+-]/g, '');
+    const to = String(body.to || '').replace(/[\s()+-]/g, '');
     const templateName = String(body.template_name || '').trim();
     const language = String(body.language || 'en_US').trim();
     const optedIn = body.marketing_opt_in === true;
     const values = Array.isArray(body.parameters) ? body.parameters.map(v => String(v ?? '').trim()).slice(0, 10) : [];
-    if (!/^\\d{8,15}$/.test(to)) return json(400, { error: 'Enter the customer WhatsApp number with country code, e.g. 919876543210.' });
+    if (!/^\d{8,15}$/.test(to)) return json(400, { error: 'Enter the customer WhatsApp number with country code, e.g. 919876543210.' });
     if (!/^[a-z0-9_]{2,512}$/.test(templateName)) return json(400, { error: 'Enter the exact name of an approved WhatsApp template.' });
     if (!/^[a-z]{2,3}_[A-Z]{2}$/.test(language)) return json(400, { error: 'Language must look like en_US or hi_IN.' });
     if (!optedIn) return json(400, { error: 'Confirm that this customer has opted in to receive WhatsApp messages from Siddhi Realty.' });
