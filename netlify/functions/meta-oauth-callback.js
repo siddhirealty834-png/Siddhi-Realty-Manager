@@ -99,7 +99,7 @@ exports.handler = async (event) => {
       granted_scopes: grantedScopes.join(','),
       connected_at: new Date().toISOString()
     };
-    const saveRes = await fetch(`${supabaseUrl}/rest/v1/meta_connections?on_conflict=provider`, {
+    const saveRes = await fetch(`${supabaseUrl}/rest/v1/meta_connections?on_conflict=owner_user_id`, {
       method: 'POST',
       headers: {
         apikey: serviceKey,
@@ -111,10 +111,13 @@ exports.handler = async (event) => {
     });
     if (!saveRes.ok) {
       const detail = await saveRes.text();
-      return { statusCode: 502, body: 'Facebook authorized, but secure token storage failed. Verify Netlify SUPABASE_SERVICE_ROLE_KEY and the Supabase SQL migration. Details: ' + detail.slice(0, 300) };
+      console.error('[meta-oauth-callback] Supabase token save failed', JSON.stringify({ http_status: saveRes.status, owner_user_id_present: !!row.owner_user_id, provider: row.provider, page_selected: !!chosen, supabase_error: detail.slice(0, 500) }));
+      return { statusCode: 502, body: 'Facebook authorized, but secure token storage failed. Supabase HTTP ' + saveRes.status + ': ' + detail.slice(0, 500) };
     }
+    console.info('[meta-oauth-callback] Facebook connection saved', JSON.stringify({ owner_user_id_present: !!row.owner_user_id, page_selected: !!chosen, granted_scope_count: grantedScopes.length }));
     return chosen ? page('/#facebook=connected') : page('/#facebook=no-page');
-  } catch (_) {
+  } catch (error) {
+    console.error('[meta-oauth-callback] unexpected failure', error?.message || 'unknown error');
     return { statusCode: 500, body: 'Facebook connection could not be completed. Check the Netlify function logs and try again.' };
   }
 };
