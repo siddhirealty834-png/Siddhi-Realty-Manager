@@ -17,7 +17,8 @@ exports.handler = async (event) => {
     const user = await verify.json();
     if (!verify.ok || !user.id || (user.email || '').toLowerCase() !== 'siddhirealty834@gmail.com') return { statusCode: 403, headers, body: JSON.stringify({ error: 'Only the authorized Siddhi Realty admin can connect the Facebook Page.' }) };
     const state = crypto.randomBytes(24).toString('hex');
-    const payload = Buffer.from(JSON.stringify({ state, userId: user.id })).toString('base64url');
+    const requestedReturn = event.queryStringParameters?.return_to === 'marketing-center.html' ? '/marketing-center.html' : '/';
+    const payload = Buffer.from(JSON.stringify({ state, userId: user.id, returnTo: requestedReturn })).toString('base64url');
     const signature = crypto.createHmac('sha256', appSecret).update(payload).digest('hex');
     const redirectUri = siteUrl + '/.netlify/functions/meta-oauth-callback';
     const url = new URL('https://www.facebook.com/v27.0/dialog/oauth');
