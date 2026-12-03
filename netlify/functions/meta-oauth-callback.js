@@ -6,19 +6,19 @@ exports.handler = async (event) => {
   const cookie = event.headers.cookie || event.headers.Cookie || '';
   const appSecret = process.env.META_APP_SECRET;
   const cookieValue = cookie.match(/(?:^|;\s*)meta_oauth_state=([^;]+)/)?.[1];
-  let ownerUserId = null;
+  let ownerUserId = null;\n  let returnTo = '/';
   try {
     const [payload, signature] = decodeURIComponent(cookieValue || '').split('.');
     const expectedSignature = require('crypto').createHmac('sha256', appSecret || '').update(payload || '').digest('hex');
     if (payload && signature && signature.length === expectedSignature.length && require('crypto').timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))) {
       const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-      if (parsed.state === state && parsed.userId) ownerUserId = parsed.userId;
+      if (parsed.state === state && parsed.userId) { ownerUserId = parsed.userId; returnTo = parsed.returnTo === '/marketing-center.html' ? '/marketing-center.html' : '/'; }
     }
   } catch (_) {}
   const siteUrl = (process.env.URL || process.env.SITE_URL || '').replace(/\/$/, '');
   const appId = process.env.META_APP_ID;
   const clearCookie = 'meta_oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0';
-  const page = (path) => ({ statusCode: 302, headers: { Location: siteUrl + path, 'Set-Cookie': clearCookie, 'Cache-Control': 'no-store' }, body: '' });
+  const page = (path) => ({ statusCode: 302, headers: { Location: siteUrl + (returnTo === '/marketing-center.html' ? returnTo + path : path), 'Set-Cookie': clearCookie, 'Cache-Control': 'no-store' }, body: '' });
 
   if (params.get('error')) return page('/#facebook=denied');
   if (!siteUrl || !appId || !appSecret || !code || !state || !ownerUserId) {
