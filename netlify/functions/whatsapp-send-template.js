@@ -1,4 +1,4 @@
-const graph = 'https://graph.facebook.com/' + (process.env.WHATSAPP_API_VERSION || 'v27.0');
+const graph = 'https://graph.facebook.com/' + (process.env.WHATSAPP_API_VERSION || 'v25.0');
 const allowed = new Set(['siddhirealty834@gmail.com','siddhirealty8341@gmail.com','siddhirealty8342@gmail.com','siddhirealty8343@gmail.com']);
 const json = (statusCode, body) => ({ statusCode, headers: { 'Content-Type':'application/json', 'Cache-Control':'no-store' }, body: JSON.stringify(body) });
 
@@ -28,16 +28,17 @@ exports.handler = async (event) => {
     if (!/^[a-z0-9_]{2,512}$/.test(templateName)) return json(400, { error: 'Enter the exact name of an approved WhatsApp template.' });
     if (!/^[a-z]{2,3}_[A-Z]{2}$/.test(language)) return json(400, { error: 'Language must look like en_US or hi_IN.' });
     if (!optedIn) return json(400, { error: 'Confirm that this customer has opted in to receive WhatsApp messages from Siddhi Realty.' });
+    const headerImage = String(body.header_image_url || '').trim();
+    if (headerImage && (!/^https:\/\//i.test(headerImage) || headerImage.length > 2000)) return json(400, { error: 'Header image must be a public HTTPS URL.' });
+    const components = [];
+    if (headerImage) components.push({ type: 'header', parameters: [{ type: 'image', image: { link: headerImage } }] });
+    if (values.length) components.push({ type: 'body', parameters: values.map(text => ({ type: 'text', text })) });
     const payload = {
       messaging_product: 'whatsapp',
       recipient_type: 'individual',
       to,
       type: 'template',
-      template: {
-        name: templateName,
-        language: { code: language },
-        ...(values.length ? { components: [{ type: 'body', parameters: values.map(text => ({ type: 'text', text })) }] } : {})
-      }
+      template: { name: templateName, language: { code: language }, ...(components.length ? { components } : {}) }
     };
     const response = await fetch(graph + '/' + encodeURIComponent(phoneNumberId) + '/messages', {
       method: 'POST',
