@@ -6,7 +6,8 @@ exports.handler = async (event) => {
   const cookie = event.headers.cookie || event.headers.Cookie || '';
   const appSecret = process.env.META_APP_SECRET;
   const cookieValue = cookie.match(/(?:^|;\s*)meta_oauth_state=([^;]+)/)?.[1];
-  let ownerUserId = null;\n  let returnTo = '/';
+  let ownerUserId = null;
+  let returnTo = '/';
   try {
     const [payload, signature] = decodeURIComponent(cookieValue || '').split('.');
     const expectedSignature = require('crypto').createHmac('sha256', appSecret || '').update(payload || '').digest('hex');
