@@ -47,8 +47,28 @@ exports.handler = async (event) => {
     });
     const result = await response.json();
     if (!response.ok || result.error) {
-      const message = result.error?.error_user_msg || result.error?.message || 'Meta rejected the message.';
-      return json(502, { error: 'WhatsApp send failed: ' + message });
+      const metaError = result.error || {};
+      const diagnostic = {
+        http_status: response.status,
+        code: metaError.code ?? null,
+        error_subcode: metaError.error_subcode ?? null,
+        type: metaError.type ?? null,
+        fbtrace_id: metaError.fbtrace_id ?? null,
+        is_transient: metaError.is_transient ?? null,
+        message: metaError.message || 'Meta rejected the message.'
+      };
+      console.error('[whatsapp-send-template] Meta API rejected message', JSON.stringify(diagnostic));
+      return json(502, {
+        error: 'WhatsApp send failed: ' + (metaError.error_user_msg || metaError.message || 'Meta rejected the message.'),
+        meta_error: {
+          http_status: diagnostic.http_status,
+          code: diagnostic.code,
+          error_subcode: diagnostic.error_subcode,
+          type: diagnostic.type,
+          fbtrace_id: diagnostic.fbtrace_id,
+          is_transient: diagnostic.is_transient
+        }
+      });
     }
     return json(200, { success: true, message_id: result.messages?.[0]?.id || null, recipient: to });
   } catch (error) {
