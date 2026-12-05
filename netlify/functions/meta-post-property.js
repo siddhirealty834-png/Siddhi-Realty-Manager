@@ -63,12 +63,11 @@ exports.handler = async (event) => {
       deal,
       'Price: ' + price,
       p.location ? 'Location: ' + p.location : '',
-      p.floor_no ? 'Floor: ' + p.floor_no : '',
       p.carpet_area ? 'Carpet Area: ' + p.carpet_area + ' sq.ft.' : '',
       p.builtup_area ? 'Built-up Area: ' + p.builtup_area + ' sq.ft.' : '',
       p.furnishing ? 'Furnishing: ' + p.furnishing : '',
-      'Contact Siddhi Realty for details.',
-      'View property: ' + ((process.env.URL || process.env.SITE_URL || '').replace(/\/$/, '') + '/#property-' + encodeURIComponent(propertyId))
+      'Contact Siddhi Realty: +91 90049 20803',
+      'View property: ' + ((process.env.URL || process.env.SITE_URL || '').replace(/\/$/, '') + '/?property_share=' + encodeURIComponent(propertyId))
     ].filter(Boolean);
     const caption = details.join('\n');
     const photos = Array.isArray(p.photos) ? p.photos : [];
