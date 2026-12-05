@@ -67,7 +67,7 @@ function render(){const q=$('search').value.toLowerCase().trim(),deal=$('filter-
 function share(id){
  const r=rows.find(x=>String(x.id)===String(id));
  if(!r){alert('Property not found.');return;}
- const u=new URL('/',location.origin);u.hash='property-'+encodeURIComponent(id);
+ const u=new window.URL('/',window.location.origin);u.hash='property-'+encodeURIComponent(id);
  const price=r.deal_type==='sale'?(r.sale_price||r.price||''):(r.price||'');
  const txt=[r.category||'',r.deal_type==='sale'?'For Sale':'For Rent',r.building||'',r.location||'',r.floor_no?'Floor '+r.floor_no:'',r.flat_no?'Flat '+r.flat_no:'',price?'Price: '+price:'',r.details||'', 'Siddhi Realty',u.href].filter(Boolean).join(' · ');
  const overlay=document.createElement('div');overlay.id='share-modal';overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
