@@ -21,7 +21,7 @@ exports.handler = async (event) => {
     if(!cr.ok)return json(502,{error:'Could not read your saved Facebook Page connection.'});
     const conn=(await cr.json())?.[0];
     if(!conn?.page_id||!conn?.page_access_token)return json(409,{error:'Connect your Facebook Page first.'});
-    const message=(title?title+'\n\n':'')+caption;
+    const message=(title?title+'\n\n':'')+caption+'\n\nContact Siddhi Realty: +91 90049 20803';
     const endpoint=media?graph+'/'+encodeURIComponent(conn.page_id)+'/photos':graph+'/'+encodeURIComponent(conn.page_id)+'/feed';
     const params=new URLSearchParams({access_token:conn.page_access_token});
     if(media){params.set('url',media);params.set('caption',message);params.set('published','true')}else params.set('message',message);
