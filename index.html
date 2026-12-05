@@ -107,8 +107,32 @@ function renderProjects(){if(!$m('project-list'))return;$m('project-list').inner
 $m('client-form').onsubmit=async e=>{e.preventDefault();if(!team)return;let payload={client_name:$m('client-name').value.trim(),phone:$m('client-phone').value.trim(),requirement:$m('client-requirement').value,deal_type:$m('client-deal').value,budget:$m('client-budget').value.trim(),preferred_area:$m('client-area').value.trim(),next_follow_up:$m('client-follow').value||null,status:$m('client-status').value,notes:$m('client-notes').value.trim()};let {error}=await db.from('siddhi_clients').insert(payload);if(error){moduleMsg(error.message,true);return;}e.target.reset();await loadTeamModules();moduleMsg('Client saved to Supabase.');};
 $m('project-form').onsubmit=async e=>{e.preventDefault();if(!team)return;let detailsText=$m('project-details').value.trim();let payload={project_name:$m('project-name').value.trim(),builder_name:$m('project-builder').value.trim(),location:$m('project-location').value.trim(),rera_number:$m('project-rera').value.trim(),price_range:$m('project-price').value.trim(),project_status:$m('project-status').value.trim(),amenities:detailsText,details:detailsText,media_link:$m('project-link').value.trim()};let {error}=await db.from('siddhi_projects').insert(payload);if(error){moduleMsg(error.message,true);return;}e.target.reset();await loadTeamModules();moduleMsg('Project saved to Supabase.');};
 $m('commercial-query').oninput=()=>{let q=$m('commercial-query').value.toLowerCase();let commercial=rows.filter(r=>/commercial|shop|office|gala|showroom/i.test(String(r.category||''))&&[r.category,r.building,r.location,r.details].join(' ').toLowerCase().includes(q));$m('commercial-results').innerHTML=commercial.map(r=>`<article class="card"><b>${escM(r.category)} · ${escM(r.building)}</b><p>${escM(r.location)} · ${escM(r.price||r.sale_price||'')}</p><p>${escM(r.details||'')}</p></article>`).join('')||'<div class="empty">No commercial listings match.</div>';};
-function csvDownload(filename,data){if(!data.length){moduleMsg('No rows available for '+filename+'.');return;}let keys=[...new Set(data.flatMap(x=>Object.keys(x)))],csv=[keys.join(','),...data.map(row=>keys.map(k=>'"'+String(row[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-$m('export-properties').onclick=()=>csvDownload('siddhi_properties.csv',rows);$m('export-clients').onclick=()=>csvDownload('siddhi_clients.csv',clientRows);$m('export-projects').onclick=()=>csvDownload('siddhi_projects.csv',projectRows);
+function csvDownload(filename,data){
+  try{
+    const status=$m('module-status');
+    if(!Array.isArray(data)||data.length===0){
+      moduleMsg('No data available to export for '+filename+'. Check that the records have loaded.',true);
+      return;
+    }
+    const keys=[...new Set(data.flatMap(row=>Object.keys(row||{})))];
+    if(!keys.length){moduleMsg('There are no columns to export.',true);return;}
+    const cell=value=>{let v=String(value??'');if(/^[=+@\\-]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
+    const csv=[keys.map(cell).join(','),...data.map(row=>keys.map(k=>cell(row?.[k])).join(','))].join('\\r\\n');
+    const blob=new Blob(['\\ufeff',csv],{type:'text/csv;charset=utf-8;'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download=filename;a.style.display='none';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),5000);
+    moduleMsg('Download started: '+filename+' ('+data.length+' records). Check your browser Downloads.');
+  }catch(err){
+    moduleMsg('CSV download failed: '+(err?.message||String(err)),true);
+  }
+}
+['export-properties','export-clients','export-projects'].forEach(id=>{const button=$m(id);if(button)button.type='button';});
+$m('export-properties').onclick=()=>csvDownload('siddhi_properties.csv',rows);
+$m('export-clients').onclick=()=>csvDownload('siddhi_clients.csv',clientRows);
+$m('export-projects').onclick=()=>csvDownload('siddhi_projects.csv',projectRows);
 
 async function refreshFacebookStatus(){const el=$('facebook-status');if(!el||!team)return;el.textContent='Checking Facebook connection…';el.classList.remove('error');try{const res=await fetch('/.netlify/functions/meta-oauth-status',{headers:{Accept:'application/json'},cache:'no-store'});const data=await res.json();if(!res.ok)throw new Error(data.error||'Status check failed');if(!data.server_role_ready){el.textContent='Netlify SUPABASE_SERVICE_ROLE_KEY is missing or cannot access the private Facebook token table. Check the Production secret in Netlify.';el.classList.add('error');return;}if(!data.connected){el.textContent='Not connected yet. Click Connect Facebook Page.';el.classList.add('error');return;}if(Array.isArray(data.missing_permissions)&&data.missing_permissions.length){el.textContent='Facebook account connected, but Meta has not granted: '+data.missing_permissions.join(', ')+'. Update the Meta app permissions and reconnect.';el.classList.add('error');return;}if(data.page_id){el.textContent='Connected to Facebook Page: '+(data.page_name||data.page_id)+'. Required Page permissions verified. You can post properties.';}else{el.textContent='Facebook account connected and permissions verified, but no manageable Facebook Page was returned. Check that your Facebook account has Page access.';el.classList.add('error');}}catch(e){el.textContent=e.message||'Could not verify Facebook connection. Please retry.';el.classList.add('error');}}
 async function postPropertyToFacebook(id,button){const row=rows.find(x=>String(x.id)===String(id));if(!row){alert('Property not found.');return;}const old=button.textContent;button.disabled=true;button.textContent='Posting…';try{const {data:{session}}=await db.auth.getSession();if(!session?.access_token)throw new Error('Please sign in to your Siddhi Realty team account again.');const res=await fetch('/.netlify/functions/meta-post-property',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({property_id:String(id)})});const result=await res.json();if(!res.ok||!result.success)throw new Error(result.error||'Facebook post failed.');alert('Property posted successfully to Facebook Page: '+(result.page_name||'your connected Page'));}catch(e){alert(e.message||'Could not post property to Facebook.');}finally{button.disabled=false;button.textContent=old;}}
