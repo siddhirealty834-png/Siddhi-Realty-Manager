@@ -136,19 +136,18 @@ function shareOnWhatsApp(id){
 function share(id){
  const r=rows.find(x=>String(x.id)===String(id));
  if(!r){alert('Property not found.');return;}
- const u=new window.URL('/',window.location.origin);u.hash='property-'+encodeURIComponent(id);
- const price=r.deal_type==='sale'?(r.sale_price||r.price||''):(r.price||'');
- const txt=[r.category||'',r.deal_type==='sale'?'For Sale':'For Rent',r.building||'',r.location||'',r.floor_no?'Floor '+r.floor_no:'',r.flat_no?'Flat '+r.flat_no:'',price?'Price: '+price:'',r.details||'', 'Siddhi Realty',u.href].filter(Boolean).join(' · ');
+ const u=new window.URL('/',window.location.origin);u.searchParams.set('property_share',String(id));
+ const price=r.deal_type==='sale'?(r.sale_price||r.price||''):(r.price||'Price on request');
+ const txt=['Siddhi Realty — '+(r.category||'Property'),r.deal_type==='sale'?'For Sale':'For Rent',r.building||'',r.location?'Location: '+r.location:'',r.carpet_area?'Carpet Area: '+r.carpet_area+' sq.ft.':'',r.builtup_area?'Built-up Area: '+r.builtup_area+' sq.ft.':'',r.furnishing?'Furnishing: '+r.furnishing:'',price?'Price: '+price:'','Contact Siddhi Realty: +91 90049 20803','View this property: '+u.href].filter(Boolean).join('\n');
  const overlay=document.createElement('div');overlay.id='share-modal';overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
  const panel=document.createElement('div');panel.style.cssText='width:min(460px,100%);background:white;color:#172522;border-radius:16px;padding:18px;box-shadow:0 10px 40px #0004;font-family:system-ui,sans-serif';
  panel.innerHTML='<h3 style="margin:0 0 12px">Share Property / प्रॉपर्टी शेयर करें</h3><textarea id="share-copy-text" readonly style="width:100%;min-height:120px;padding:10px;border:1px solid #ccd8d4;border-radius:9px;resize:vertical"></textarea><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button id="share-native" style="grid-column:1/-1;padding:12px;border:0;border-radius:9px;background:#128c50;color:white;font-weight:700;cursor:pointer">Share / शेयर करें</button><button id="share-wa" style="padding:12px;border:0;border-radius:9px;background:#f3ead8;color:#72521b;font-weight:700;cursor:pointer">WhatsApp खोलें</button><button id="share-copy" style="padding:12px;border:0;border-radius:9px;background:#f3ead8;color:#72521b;font-weight:700;cursor:pointer">Text Copy करें</button><button id="share-link" style="padding:12px;border:0;border-radius:9px;background:#f3ead8;color:#72521b;font-weight:700;cursor:pointer">Link Copy करें</button><button id="share-close" style="padding:12px;border:0;border-radius:9px;background:#eee;color:#222;font-weight:700;cursor:pointer">Close / बंद</button></div><div id="share-feedback" style="font-size:13px;margin-top:10px;color:#08735d"></div>';
  overlay.appendChild(panel);document.body.appendChild(overlay);
- const textArea=panel.querySelector('#share-copy-text');textArea.value=txt;
- const feedback=panel.querySelector('#share-feedback');
+ const textArea=panel.querySelector('#share-copy-text');textArea.value=txt;const feedback=panel.querySelector('#share-feedback');
  const copy=async(value,msg)=>{try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);}else{throw new Error('Clipboard unavailable');}feedback.textContent=msg;}catch(e){textArea.value=value;textArea.focus();textArea.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}feedback.textContent=ok?msg:'Text select किया है—Ctrl+C दबाकर copy करें।';}};
- panel.querySelector('#share-native').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'Siddhi Realty Property',text:txt,url:u.href});feedback.textContent='Share window opened.';}catch(e){if(e.name!=='AbortError')feedback.textContent='Share नहीं हुआ—WhatsApp या Copy विकल्प इस्तेमाल करें।';}}else{copy(txt,'Text copy हो गया। अब WhatsApp में paste करें।');}};
+ panel.querySelector('#share-native').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'Siddhi Realty Property',text:txt,url:u.href});feedback.textContent='Share window opened.';}catch(e){if(e.name!=='AbortError')feedback.textContent='Share नहीं हुआ—WhatsApp या Copy विकल्प इस्तेमाल करें।';}}else{copy(txt,'Text copy हो गया। अब share करें।');}};
  panel.querySelector('#share-wa').onclick=()=>{const wa='https://wa.me/?text='+encodeURIComponent(txt);const w=window.open(wa,'_blank','noopener,noreferrer');if(!w)feedback.textContent='WhatsApp tab नहीं खुला—Text Copy करके WhatsApp में paste करें।';};
- panel.querySelector('#share-copy').onclick=()=>copy(txt,'Property details copy हो गई। WhatsApp में paste करें।');
+ panel.querySelector('#share-copy').onclick=()=>copy(txt,'Property details copy हो गई।');
  panel.querySelector('#share-link').onclick=()=>copy(u.href,'Property link copy हो गया।');
  panel.querySelector('#share-close').onclick=()=>overlay.remove();overlay.onclick=e=>{if(e.target===overlay)overlay.remove();};
 }
