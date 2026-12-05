@@ -17,6 +17,12 @@ body.team-mode:not(.mode-dash) main>section.panel:first-child,body.team-mode:not
 }
 
 .filter-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.filter-actions button{min-width:150px}
+
+/* Gold team-login strip; keep the rest of the interface in dark navy. */
+.authbar .authbox{background:linear-gradient(135deg,#d7b46a,#f0d99f);color:#17263d;border:1px solid #c49a45;box-shadow:0 3px 14px #14263f22}
+.authbar .authbox small,.authbar .authbox .small{color:#39465a}
+.authbar #google-login,.authbar #logout{background:#9b7128;color:#fff;border:1px solid #805b1e}
+.authbar #google-login:hover,.authbar #logout:hover{background:#805b1e}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <script>if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));}</script>
