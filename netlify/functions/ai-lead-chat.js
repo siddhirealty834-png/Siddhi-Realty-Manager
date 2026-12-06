@@ -6,8 +6,8 @@ exports.handler = async (event) => {
   const supabaseUrl = process.env.SUPABASE_URL || 'https://vpmhfzjqhtgvpogghksw.supabase.co';
   const publicKey = process.env.SUPABASE_ANON_KEY || 'sb_publishable_1oG5cJuXwGMipPLIyEDBEQ_FjaqfaCs';
   const apiKey = process.env.OPENAI_API_KEY;
-  const model = process.env.OPENAI_MODEL;
-  if (!apiKey || !model) return json(503, { error: 'Real AI is not configured yet. Add OPENAI_API_KEY and OPENAI_MODEL in Netlify environment variables.' });
+  const model = process.env.OPENAI_MODEL || 'gpt-4.1-mini';
+  if (!apiKey) return json(503, { error: 'Real AI is not configured yet. Add OPENAI_API_KEY in Netlify environment variables.' });
   const auth = event.headers.authorization || event.headers.Authorization || '';
   const userToken = auth.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!userToken) return json(401, { error: 'Please sign in with your Siddhi Realty team account.' });
