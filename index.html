@@ -58,6 +58,31 @@ input,select,textarea{font-size:16px;padding:12px}
 @media(max-width:600px){.search-hero{margin:10px;padding:16px 12px}.search-heading{font-size:21px}.search-tabs{gap:4px;padding:0}.search-tab{font-size:12px;padding:10px 9px}.hero-search-row{gap:5px;padding:6px 7px}.hero-search-row input#search{font-size:15px;padding:10px 4px}.hero-search-button{min-width:78px;padding:12px 10px;font-size:14px}.search-glass{font-size:24px}}
 
 .admin-only.admin-hidden{display:none!important}
+
+/* Search-first layout inspired by the approved reference; filters stay tucked away until needed. */
+.filter-panel{border:1px solid #e4e9f1;padding:16px 18px}
+#advanced-filters{border:1px solid #e1e7ef;border-radius:12px;background:#fbfcfe;overflow:hidden}
+#advanced-filters summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;font-weight:800;color:#203b60}
+#advanced-filters summary::-webkit-details-marker{display:none}
+#advanced-filters summary:after{content:"＋";font-size:21px;color:#9b7128}
+#advanced-filters[open] summary:after{content:"−"}
+#advanced-filters summary small{font-weight:500;color:#687587;margin-left:auto}
+.advanced-filter-body{padding:8px 16px 14px;border-top:1px solid #e8edf4}
+.filter-panel .stats{margin-top:14px}
+#results>.card{border:1px solid #e3e8ef;border-radius:16px;box-shadow:0 4px 18px #14263f0d;overflow:hidden}
+#results>.card .cardtop{align-items:flex-start;margin-bottom:10px}
+#results>.card .cardtop>div:first-child>b{display:block;font-size:20px;font-weight:850;color:#172b49;line-height:1.25}
+#results>.card .cardtop .muted{font-size:16px;font-weight:700;color:#35465e;margin-top:4px}
+#results>.card .price{font-size:21px;color:#9b7128}
+#results>.card .photos{margin:14px -2px 12px;gap:10px}
+#results>.card .photos img{height:190px;max-width:78%;border-radius:12px}
+#results>.card .actions{margin-top:14px}
+@media(max-width:600px){
+ #advanced-filters summary{align-items:flex-start;flex-wrap:wrap}
+ #advanced-filters summary small{width:100%;margin:0}
+ .advanced-filter-body{padding:8px 10px 12px}
+ #results>.card .photos img{height:145px}
+}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <script>if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));}</script>
@@ -81,14 +106,23 @@ input,select,textarea{font-size:16px;padding:12px}
  </div>
  <div class="hero-search-hint">Search by area, society, building, property type or project name</div>
 </section>
-<section class="panel"><div class="filters">
-<div><label data-i="dealType">Deal Type</label><select id="filter-deal"><option value="all">All</option><option value="rent">For Rent</option><option value="sale">For Sale</option></select></div>
-<div><label data-i="source">Listing Source</label><select id="filter-source"><option value="all">All</option><option value="broker">Broker</option><option value="owner">Direct Owner</option></select></div>
-<div><label data-i="propertyType">Property Type / BHK</label><select id="filter-category"><option value="all">All Properties</option></select></div>
-<div><label data-i="furnishing">Furnishing</label><select id="filter-furnishing"><option value="all">All</option><option>Furnished</option><option>Semi Furnished</option><option>Unfurnished</option></select></div>
-<div><label data-i="sortBy">Sort By</label><select id="sort-price"><option value="none" data-i="sortDefault">Default / Newest</option><option value="low" data-i="sortLow">Price: Low to High</option><option value="high" data-i="sortHigh">Price: High to Low</option></select></div>
-</div><div class="filters"><div><label data-i="minArea">Min area (sq.ft.)</label><input id="min-area" type="number" min="0" placeholder="0"></div><div><label data-i="maxArea">Max area (sq.ft.)</label><input id="max-area" type="number" min="0" placeholder="Any"></div><div><label data-i="minPrice">Min price</label><input id="min-price" type="number" min="0" placeholder="0"></div><div><label data-i="maxPrice">Max price</label><input id="max-price" type="number" min="0" placeholder="Any"></div></div><div class="toolbar filter-actions"><button type="button" class="btn" id="apply-filters">Apply Filters</button><button type="button" class="btn alt" id="clear-filters">Clear Selection / Reset</button></div>
-<div class="stats"><div class="stat"><b id="total">0</b><span data-i="total">Total Properties</span></div><div class="stat"><b id="shown">0</b><span data-i="shown">Showing</span></div></div><div id="load-status" class="notice">Loading properties...</div></section>
+<section class="panel filter-panel">
+ <details id="advanced-filters">
+  <summary><span>Advanced Filters</span><small>Property type, source, furnishing, price and area</small></summary>
+  <div class="advanced-filter-body">
+   <div class="filters">
+    <div><label data-i="dealType">Deal Type</label><select id="filter-deal"><option value="all">All</option><option value="rent">For Rent</option><option value="sale">For Sale</option></select></div>
+    <div><label data-i="source">Listing Source</label><select id="filter-source"><option value="all">All</option><option value="broker">Broker</option><option value="owner">Direct Owner</option></select></div>
+    <div><label data-i="propertyType">Property Type / BHK</label><select id="filter-category"><option value="all">All Properties</option></select></div>
+    <div><label data-i="furnishing">Furnishing</label><select id="filter-furnishing"><option value="all">All</option><option>Furnished</option><option>Semi Furnished</option><option>Unfurnished</option></select></div>
+    <div><label data-i="sortBy">Sort By</label><select id="sort-price"><option value="none" data-i="sortDefault">Default / Newest</option><option value="low" data-i="sortLow">Price: Low to High</option><option value="high" data-i="sortHigh">Price: High to Low</option></select></div>
+   </div>
+   <div class="filters"><div><label data-i="minArea">Min area (sq.ft.)</label><input id="min-area" type="number" min="0" placeholder="0"></div><div><label data-i="maxArea">Max area (sq.ft.)</label><input id="max-area" type="number" min="0" placeholder="Any"></div><div><label data-i="minPrice">Min price</label><input id="min-price" type="number" min="0" placeholder="0"></div><div><label data-i="maxPrice">Max price</label><input id="max-price" type="number" min="0" placeholder="Any"></div></div>
+   <div class="toolbar filter-actions"><button type="button" class="btn" id="apply-filters">Apply Filters</button><button type="button" class="btn alt" id="clear-filters">Clear Selection / Reset</button></div>
+  </div>
+ </details>
+ <div class="stats"><div class="stat"><b id="total">0</b><span data-i="total">Total Properties</span></div><div class="stat"><b id="shown">0</b><span data-i="shown">Showing</span></div></div><div id="load-status" class="notice">Loading properties...</div>
+</section>
 <section id="team-tools" class="panel hidden"><div class="toolbar"><button id="add-property" class="btn" data-i="add">＋ Add New Property</button></div><div id="team-role" class="small"></div></section><section id="team-modules" class="panel hidden"><b>Team Workspace</b><div class="team-nav"><button data-module="dash">Dashboard</button><button data-module="clients" class="admin-only">Clients & Follow-up</button><button data-module="commercial">Commercial Search</button><button data-module="projects">Projects</button><button data-module="backup" class="admin-only">CSV Backup</button><a href="/marketing-center.html" class="btn admin-only" style="text-decoration:none;text-align:center">Marketing Center</a></div><div id="module-status" class="notice" style="margin-top:10px">Team modules use Supabase. Please run the included SQL setup once before saving Clients or Projects.</div></section>
 <section id="module-dash" class="panel module-panel"><h3>Dashboard</h3><div class="stats"><div class="stat"><b id="dash-property-count">0</b>Properties</div><div class="stat"><b id="dash-client-count">0</b>Clients</div><div class="stat"><b id="dash-follow-count">0</b>Follow-ups due</div><div class="stat"><b id="dash-project-count">0</b>Projects</div></div><p class="small muted">Counts refresh from Supabase when your team signs in.</p><div class="panel" style="border:1px solid #dce9e4;box-shadow:none;margin-top:12px"><h3 style="margin:0 0 8px">Facebook Connect</h3><p class="small muted">Connect your Facebook account and choose a Page your team manages. Page publishing requires Facebook to approve the requested Page permissions.</p><div class="toolbar"><button id="facebook-connect" class="btn" type="button">Connect Facebook Page</button></div><div id="facebook-status" class="notice" role="status">Not connected yet.</div></div></section>
 <section id="module-clients" class="panel module-panel admin-only"><h3>Clients & Follow-up</h3><form id="client-form"><div class="module-form"><div><label>Client name *</label><input id="client-name" required></div><div><label>Phone / WhatsApp</label><input id="client-phone"></div><div><label>Requirement</label><select id="client-requirement"><option>Residential</option><option>Commercial</option><option>Project</option></select></div><div><label>Buy / Rent</label><select id="client-deal"><option>Buy</option><option>Rent</option></select></div><div><label>Budget</label><input id="client-budget" placeholder="e.g. 80 lakh"></div><div><label>Preferred area</label><input id="client-area"></div><div><label>Next follow-up</label><input id="client-follow" type="date"></div><div><label>Status</label><select id="client-status"><option>New</option><option>Interested</option><option>Visited</option><option>Pending</option><option>Closed</option><option>Not Interested</option></select></div><div class="wide"><label>Notes / requirement</label><textarea id="client-notes"></textarea></div></div><button class="btn" type="submit">Save Client</button></form><div id="client-list" class="module-list"></div></section>
