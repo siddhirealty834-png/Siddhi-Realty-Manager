@@ -9,10 +9,10 @@ exports.handler = async (event) => {
   const model = process.env.OPENAI_MODEL;
   if (!apiKey || !model) return json(503, { error: 'Real AI is not configured yet. Add OPENAI_API_KEY and OPENAI_MODEL in Netlify environment variables.' });
   const auth = event.headers.authorization || event.headers.Authorization || '';
-  const userToken = auth.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const userToken = auth.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!userToken) return json(401, { error: 'Please sign in with your Siddhi Realty team account.' });
   try {
-    const userRes = await fetch(supabaseUrl.replace(/\\/$/, '') + '/auth/v1/user', { headers: { apikey: publicKey, Authorization: 'Bearer ' + userToken } });
+    const userRes = await fetch(supabaseUrl.replace(/\/$/, '') + '/auth/v1/user', { headers: { apikey: publicKey, Authorization: 'Bearer ' + userToken } });
     const user = await userRes.json();
     if (!userRes.ok || !allowed.has(String(user.email || '').toLowerCase())) return json(403, { error: 'This team account is not authorized to use the AI assistant.' });
     let body;
@@ -56,7 +56,7 @@ exports.handler = async (event) => {
       'Keep replies to 1-4 short sentences.'
     ].join(' ');
     const input = [
-      { role: 'system', content: [{ type: 'input_text', text: instructions + '\\nLead context: ' + JSON.stringify(safeLead) + '\\nAvailable property records (may be empty): ' + JSON.stringify(safeProperties) }] },
+      { role: 'system', content: [{ type: 'input_text', text: instructions + '\nLead context: ' + JSON.stringify(safeLead) + '\nAvailable property records (may be empty): ' + JSON.stringify(safeProperties) }] },
       ...cleanHistory.map(m => ({ role: m.role, content: [{ type: 'input_text', text: m.content }] }))
     ];
     const response = await fetch('https://api.openai.com/v1/responses', {
@@ -69,7 +69,7 @@ exports.handler = async (event) => {
       console.error('[ai-lead-chat] OpenAI error', response.status, result.error?.type || '', result.error?.code || '');
       return json(502, { error: 'AI reply could not be generated. Check the OpenAI API key, model setting, and API billing.' });
     }
-    const answer = result.output_text || (result.output || []).flatMap(o => o.content || []).filter(c => c.type === 'output_text').map(c => c.text).join('\\n');
+    const answer = result.output_text || (result.output || []).flatMap(o => o.content || []).filter(c => c.type === 'output_text').map(c => c.text).join('\n');
     if (!answer) return json(502, { error: 'AI returned an empty reply. Please try again.' });
     return json(200, { reply: answer.trim() });
   } catch (error) {
