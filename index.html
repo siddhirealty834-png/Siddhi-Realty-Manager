@@ -56,15 +56,33 @@ input,select,textarea{font-size:16px;padding:12px}
 .hero-search-hint{font-size:13px;color:#d8e0eb;margin:10px 2px 0}
 @media(min-width:1100px){.search-hero{max-width:none;margin-left:clamp(24px,3vw,56px);margin-right:clamp(24px,3vw,56px)}}
 @media(max-width:600px){.search-hero{margin:10px;padding:16px 12px}.search-heading{font-size:21px}.search-tabs{gap:4px;padding:0}.search-tab{font-size:12px;padding:10px 9px}.hero-search-row{gap:5px;padding:6px 7px}.hero-search-row input#search{font-size:15px;padding:10px 4px}.hero-search-button{min-width:78px;padding:12px 10px;font-size:14px}.search-glass{font-size:24px}}
+
+/* Siddhi Realty mockup-first visual system */
+:root{--green:#101827;--accent:#d7aa45;--bg:#f3f5f9;--ink:#172033;--muted:#68758a}
+body{background:#f3f5f9;color:#172033;font-family:Inter,system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}
+.site-header{background:#080f1d;padding:12px 0;border-bottom:2px solid #c99a35;box-shadow:0 4px 18px #08101e30}
+.site-header .head{max-width:none;width:100%;padding:0 clamp(16px,3vw,44px);display:flex;gap:18px;align-items:center}
+.brand{display:flex;align-items:center;gap:10px;min-width:205px}.brand-mark{width:42px;height:42px;border-radius:10px;background:linear-gradient(145deg,#f0c65f,#a8751c);display:grid;place-items:center;color:#101827;font-weight:950;font-size:17px;box-shadow:0 2px 10px #d7aa4540}
+.brand h1{font-size:20px;line-height:1.1;margin:0;color:#fff;letter-spacing:.2px}.brand .sub{font-size:10px;letter-spacing:1.7px;color:#d8b45d;font-weight:800;margin-top:4px}
+.mockup-nav{display:flex;align-items:center;justify-content:center;gap:5px;flex:1;flex-wrap:wrap}.mockup-nav button,.mockup-nav a{border:1px solid #29364a;background:#111d30;color:#e8edf5;padding:9px 11px;border-radius:8px;text-decoration:none;font-size:12px;font-weight:800;cursor:pointer}.mockup-nav button:hover,.mockup-nav a:hover{background:#d7aa45;color:#111827;border-color:#d7aa45}
+.header-tools{display:flex;align-items:center;gap:8px}.site-header .language{background:#17243a;color:white;border:1px solid #34435a;padding:8px}.header-login{border:0;background:#d7aa45;color:#101827;border-radius:8px;padding:10px 13px;font-weight:900;cursor:pointer;white-space:nowrap}
+.authbar{margin-top:10px}.authbar .authbox{background:#fff;border:1px solid #e3e8f0;color:#263449;box-shadow:0 2px 12px #18263b0c}.authbar .authbox small{color:#68758a}
+.search-hero{max-width:none;margin:12px clamp(14px,3vw,44px) 16px;padding:24px 24px 20px;border-radius:14px;background:linear-gradient(115deg,#101b30 0%,#192d4c 58%,#283e63 100%);border:1px solid #30496d;box-shadow:0 10px 28px #10203b20}
+.search-heading{font-size:26px;color:#fff;margin-bottom:14px}.search-tab{background:#17243a;color:#e9edf5}.search-tab.active{background:#f7f4ec;color:#9b6c19;box-shadow:inset 0 -3px #d7aa45}.hero-search-button{background:#d7aa45;color:#111827}.hero-search-button:hover{background:#bd8b2b}
+main{padding-top:0}.panel,.card{border:1px solid #e5e9f0;box-shadow:0 3px 16px #18263b0b;border-radius:12px}.panel{padding:16px}.stat{background:#f2f5fa;border:1px solid #e5eaf2;color:#172033}.stat b{color:#142744}
+#results>.card{overflow:hidden;border-radius:14px}#results .cardtop h3,#results .cardtop b{font-size:18px;color:#17243b}#results .price{color:#a8751c;font-size:18px}#results .photos img{height:175px;width:100%;max-width:100%;object-fit:cover}
+#team-modules{display:none!important}#mockup-nav{display:none}body.team-mode #mockup-nav{display:flex}body.team-mode #team-tools{display:none!important}body.team-mode #module-dash.active{background:#fff;border-top:3px solid #d7aa45}body.team-mode #module-dash h3{font-size:21px;color:#142744}body.team-mode #module-dash .stat{background:linear-gradient(145deg,#f8f9fc,#eaf0f8);border:1px solid #dce4ef;padding:18px;border-radius:12px}body.team-mode #module-dash .stat b{font-size:28px;color:#122644}
+@media(max-width:900px){.site-header .head{flex-wrap:wrap}.brand{min-width:0}.mockup-nav{order:3;flex-basis:100%;justify-content:flex-start}.header-tools{margin-left:auto}}
+@media(max-width:520px){.mockup-nav{gap:4px}.mockup-nav button,.mockup-nav a{padding:8px;font-size:11px}.brand h1{font-size:18px}.search-hero{padding:17px 12px}.search-heading{font-size:22px}}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <script>if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));}</script>
 </head><body>
-<header><div class="head"><div><h1>Siddhi Realty Property Manager</h1><div class="sub" data-i="tagline">Property listings · Broker & Owner · Rent & Sale</div></div><select id="language" class="language" aria-label="Language"><option value="en">English</option><option value="hi">हिंदी</option></select></div></header>
+<header class="site-header"><div class="head"><div class="brand"><div class="brand-mark">SR</div><div><h1>Siddhi Realty</h1><div class="sub">PROPERTY MANAGER</div></div></div><nav class="mockup-nav" id="mockup-nav"><button type="button" data-module="dash">My Dashboard</button><button type="button" data-module="clients">Clients</button><button type="button" data-module="projects">Projects</button><a href="/marketing-center.html">Marketing Center</a><button type="button" data-module="backup">CSV Backup</button></nav><div class="header-tools"><select id="language" class="language" aria-label="Language"><option value="en">English</option><option value="hi">हिंदी</option></select><button id="header-login" type="button" class="header-login">Team Login</button></div></div></header>
 <section class="authbar"><div class="authbox"><div><b data-i="teamLogin">Team Login</b><br><small id="auth-message">Customers can browse without login. Team sign in with Google.</small><div id="auth-user" class="small"></div></div><div class="toolbar" style="flex:0 0 auto"><button id="google-login" class="btn" data-i="googleLogin">Login with Google</button><button id="logout" class="btn alt hidden" data-i="logout">Logout</button></div></div></section>
 <main>
 <section class="search-hero">
- <div class="search-heading">Find Your Property</div>
+ <div class="search-heading">Find Your Property <span style="color:#d7aa45">· Siddhi Realty</span></div>
  <div class="search-tabs" role="tablist" aria-label="Property search type">
   <button type="button" class="search-tab active" data-search-mode="buy">BUY</button>
   <button type="button" class="search-tab" data-search-mode="rent">RENT</button>
@@ -211,6 +229,7 @@ const $m=id=>document.getElementById(id);let clientRows=[],projectRows=[];
 function moduleMsg(t,bad=false){$m('module-status').textContent=t;$m('module-status').classList.toggle('error',bad);}
 function moduleNav(v){const target=$m('module-'+v);if(!target){moduleMsg('Module not found: '+v,true);return;}document.body.classList.add('team-mode');document.body.classList.toggle('mode-dash',v==='dash');document.querySelectorAll('.module-panel').forEach(p=>p.classList.remove('active'));target.classList.add('active');}
 document.querySelectorAll('[data-module]').forEach(b=>{b.type='button';b.onclick=()=>moduleNav(b.dataset.module);});
+const headerLogin=$('header-login');if(headerLogin)headerLogin.onclick=()=>{$('google-login').click();};
 // Make Dashboard KPI tiles functional: click a count to open its related workspace/list.
 const dashTiles=[...document.querySelectorAll('#module-dash .stat')];dashTiles.forEach((tile,i)=>{tile.style.cursor='pointer';tile.title='Click to open';tile.setAttribute('role','button');tile.setAttribute('tabindex','0');const act=()=>{if(i===0){document.body.classList.remove('team-mode');document.body.classList.remove('mode-dash');const r=$m('results');if(r)r.scrollIntoView({behavior:'smooth',block:'start'});}else moduleNav(i===1||i===2?'clients':'projects');};tile.addEventListener('click',act);tile.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act();}});});
 // Keep Dashboard visible as the default team workspace panel before and after login.
