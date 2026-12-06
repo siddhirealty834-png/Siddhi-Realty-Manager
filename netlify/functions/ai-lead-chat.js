@@ -67,7 +67,7 @@ exports.handler = async (event) => {
     const result = await response.json();
     if (!response.ok) {
       console.error('[ai-lead-chat] OpenAI error', response.status, result.error?.type || '', result.error?.code || '');
-      return json(502, { error: 'AI reply could not be generated. Check the OpenAI API key, model setting, and API billing.' });
+      const safeCode = String(result.error?.code || result.error?.type || 'unknown').slice(0, 80);\n      return json(502, { error: 'OpenAI request failed (' + response.status + ', ' + safeCode + '). Check API billing/credits, key validity, and model access.' });
     }
     const answer = result.output_text || (result.output || []).flatMap(o => o.content || []).filter(c => c.type === 'output_text').map(c => c.text).join('\n');
     if (!answer) return json(502, { error: 'AI returned an empty reply. Please try again.' });
