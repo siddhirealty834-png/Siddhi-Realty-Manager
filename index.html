@@ -23,6 +23,24 @@ body.team-mode:not(.mode-dash) main>section.panel:first-child,body.team-mode:not
 .authbar .authbox small,.authbar .authbox .small{color:#39465a}
 .authbar #google-login,.authbar #logout{background:#9b7128;color:#fff;border:1px solid #805b1e}
 .authbar #google-login:hover,.authbar #logout:hover{background:#805b1e}
+
+/* Improve readability: slightly larger text and controls across desktop and mobile. */
+body{font-size:16px;line-height:1.5}
+h1{font-size:26px}
+.sub{font-size:15px}
+label{font-size:15px}
+input,select,textarea{font-size:16px;padding:12px}
+.btn{font-size:15px;padding:12px 15px}
+.authbox small,.muted,.small{font-size:15px}
+.stat{padding:12px}
+.stat b{font-size:22px}
+.card{font-size:15px;padding:16px}
+.actions a,.actions button{font-size:14px;padding:11px 10px}
+.pill{font-size:12px;padding:5px 9px}
+.notice{font-size:14px;padding:12px}
+.team-nav button{font-size:15px;padding:11px 14px}
+.formsection{font-size:16px}
+@media(max-width:700px){body{font-size:16px}h1{font-size:24px}.card{padding:14px}}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <script>if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));}</script>
