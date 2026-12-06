@@ -3,6 +3,6 @@
   "short_name": "Siddhi Realty",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f3f6f5",
-  "theme_color": "#123b35"
+  "background_color": "#f4f6fa",
+  "theme_color": "#14263f"
 }
