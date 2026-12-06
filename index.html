@@ -41,6 +41,21 @@ input,select,textarea{font-size:16px;padding:12px}
 .team-nav button{font-size:15px;padding:11px 14px}
 .formsection{font-size:16px}
 @media(max-width:700px){body{font-size:16px}h1{font-size:24px}.card{padding:14px}}
+
+.search-hero{max-width:1400px;margin:16px auto 12px;padding:22px 24px 20px;border-radius:18px;background:linear-gradient(125deg,#14263f 0%,#203b60 62%,#334c70 100%);color:#fff;box-shadow:0 8px 26px #14263f22}
+.search-heading{font-size:25px;font-weight:800;margin-bottom:14px;letter-spacing:.1px}
+.search-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:0;padding:0 10px}
+.search-tab{border:0;border-radius:9px 9px 0 0;padding:12px 18px;background:#263b59;color:#e8edf5;font-size:14px;font-weight:800;cursor:pointer}
+.search-tab.active{background:#f7f3e9;color:#8a6422;box-shadow:inset 0 -3px 0 #b58a3a}
+.hero-search-row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:0 12px 12px 12px;padding:8px 9px 8px 16px;min-height:68px}
+.search-glass{font-size:30px;line-height:1;color:#65748a}
+.hero-search-row input#search{border:0!important;box-shadow:none!important;outline:none;margin:0;padding:12px 8px;font-size:17px;min-width:0;flex:1;color:#1c2938}
+.hero-search-row input#search:focus{outline:none}
+.hero-search-button{border:0;border-radius:9px;padding:14px 25px;background:#b58a3a;color:#fff;font-weight:800;font-size:16px;cursor:pointer;min-width:110px}
+.hero-search-button:hover{background:#9b7128}
+.hero-search-hint{font-size:13px;color:#d8e0eb;margin:10px 2px 0}
+@media(min-width:1100px){.search-hero{max-width:none;margin-left:clamp(24px,3vw,56px);margin-right:clamp(24px,3vw,56px)}}
+@media(max-width:600px){.search-hero{margin:10px;padding:16px 12px}.search-heading{font-size:21px}.search-tabs{gap:4px;padding:0}.search-tab{font-size:12px;padding:10px 9px}.hero-search-row{gap:5px;padding:6px 7px}.hero-search-row input#search{font-size:15px;padding:10px 4px}.hero-search-button{min-width:78px;padding:12px 10px;font-size:14px}.search-glass{font-size:24px}}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <script>if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));}</script>
@@ -48,14 +63,29 @@ input,select,textarea{font-size:16px;padding:12px}
 <header><div class="head"><div><h1>Siddhi Realty Property Manager</h1><div class="sub" data-i="tagline">Property listings · Broker & Owner · Rent & Sale</div></div><select id="language" class="language" aria-label="Language"><option value="en">English</option><option value="hi">हिंदी</option></select></div></header>
 <section class="authbar"><div class="authbox"><div><b data-i="teamLogin">Team Login</b><br><small id="auth-message">Customers can browse without login. Team sign in with Google.</small><div id="auth-user" class="small"></div></div><div class="toolbar" style="flex:0 0 auto"><button id="google-login" class="btn" data-i="googleLogin">Login with Google</button><button id="logout" class="btn alt hidden" data-i="logout">Logout</button></div></div></section>
 <main>
+<section class="search-hero">
+ <div class="search-heading">Find Your Property</div>
+ <div class="search-tabs" role="tablist" aria-label="Property search type">
+  <button type="button" class="search-tab active" data-search-mode="buy">BUY</button>
+  <button type="button" class="search-tab" data-search-mode="rent">RENT</button>
+  <button type="button" class="search-tab" data-search-mode="commercial">COMMERCIAL</button>
+  <button type="button" class="search-tab" data-search-mode="pg">PG / CO-LIVING</button>
+  <button type="button" class="search-tab" data-search-mode="plots">PLOTS</button>
+ </div>
+ <div class="hero-search-row">
+  <span class="search-glass" aria-hidden="true">⌕</span>
+  <input id="search" placeholder="Search locality, building, landmark or project" aria-label="Search locality, building, landmark or project">
+  <button type="button" id="hero-search-button" class="hero-search-button">Search</button>
+ </div>
+ <div class="hero-search-hint">Search by area, society, building, property type or project name</div>
+</section>
 <section class="panel"><div class="filters">
 <div><label data-i="dealType">Deal Type</label><select id="filter-deal"><option value="all">All</option><option value="rent">For Rent</option><option value="sale">For Sale</option></select></div>
 <div><label data-i="source">Listing Source</label><select id="filter-source"><option value="all">All</option><option value="broker">Broker</option><option value="owner">Direct Owner</option></select></div>
 <div><label data-i="propertyType">Property Type / BHK</label><select id="filter-category"><option value="all">All Properties</option></select></div>
 <div><label data-i="furnishing">Furnishing</label><select id="filter-furnishing"><option value="all">All</option><option>Furnished</option><option>Semi Furnished</option><option>Unfurnished</option></select></div>
 <div><label data-i="sortBy">Sort By</label><select id="sort-price"><option value="none" data-i="sortDefault">Default / Newest</option><option value="low" data-i="sortLow">Price: Low to High</option><option value="high" data-i="sortHigh">Price: High to Low</option></select></div>
-</div><label data-i="search">Search building, area, broker, BHK...</label><input id="search" placeholder="Building, location, broker or keyword">
-<div class="filters"><div><label data-i="minArea">Min area (sq.ft.)</label><input id="min-area" type="number" min="0" placeholder="0"></div><div><label data-i="maxArea">Max area (sq.ft.)</label><input id="max-area" type="number" min="0" placeholder="Any"></div><div><label data-i="minPrice">Min price</label><input id="min-price" type="number" min="0" placeholder="0"></div><div><label data-i="maxPrice">Max price</label><input id="max-price" type="number" min="0" placeholder="Any"></div></div><div class="toolbar filter-actions"><button type="button" class="btn" id="apply-filters">Apply Filters</button><button type="button" class="btn alt" id="clear-filters">Clear Selection / Reset</button></div>
+</div><div class="filters"><div><label data-i="minArea">Min area (sq.ft.)</label><input id="min-area" type="number" min="0" placeholder="0"></div><div><label data-i="maxArea">Max area (sq.ft.)</label><input id="max-area" type="number" min="0" placeholder="Any"></div><div><label data-i="minPrice">Min price</label><input id="min-price" type="number" min="0" placeholder="0"></div><div><label data-i="maxPrice">Max price</label><input id="max-price" type="number" min="0" placeholder="Any"></div></div><div class="toolbar filter-actions"><button type="button" class="btn" id="apply-filters">Apply Filters</button><button type="button" class="btn alt" id="clear-filters">Clear Selection / Reset</button></div>
 <div class="stats"><div class="stat"><b id="total">0</b><span data-i="total">Total Properties</span></div><div class="stat"><b id="shown">0</b><span data-i="shown">Showing</span></div></div><div id="load-status" class="notice">Loading properties...</div></section>
 <section id="team-tools" class="panel hidden"><div class="toolbar"><button id="add-property" class="btn" data-i="add">＋ Add New Property</button></div><div id="team-role" class="small"></div></section><section id="team-modules" class="panel hidden"><b>Team Workspace</b><div class="team-nav"><button data-module="dash">Dashboard</button><button data-module="clients">Clients & Follow-up</button><button data-module="commercial">Commercial Search</button><button data-module="projects">Projects</button><button data-module="backup">CSV Backup</button><a href="/marketing-center.html" class="btn" style="text-decoration:none;text-align:center">Marketing Center</a></div><div id="module-status" class="notice" style="margin-top:10px">Team modules use Supabase. Please run the included SQL setup once before saving Clients or Projects.</div></section>
 <section id="module-dash" class="panel module-panel"><h3>Dashboard</h3><div class="stats"><div class="stat"><b id="dash-property-count">0</b>Properties</div><div class="stat"><b id="dash-client-count">0</b>Clients</div><div class="stat"><b id="dash-follow-count">0</b>Follow-ups due</div><div class="stat"><b id="dash-project-count">0</b>Projects</div></div><p class="small muted">Counts refresh from Supabase when your team signs in.</p><div class="panel" style="border:1px solid #dce9e4;box-shadow:none;margin-top:12px"><h3 style="margin:0 0 8px">Facebook Connect</h3><p class="small muted">Connect your Facebook account and choose a Page your team manages. Page publishing requires Facebook to approve the requested Page permissions.</p><div class="toolbar"><button id="facebook-connect" class="btn" type="button">Connect Facebook Page</button></div><div id="facebook-status" class="notice" role="status">Not connected yet.</div></div></section>
@@ -221,6 +251,17 @@ $m('export-projects').onclick=()=>csvDownload('siddhi_projects.csv',projectRows)
 
 async function refreshFacebookStatus(){const el=$('facebook-status');if(!el||!team)return;el.textContent='Checking Facebook connection…';el.classList.remove('error');try{const res=await fetch('/.netlify/functions/meta-oauth-status',{headers:{Accept:'application/json'},cache:'no-store'});const data=await res.json();if(!res.ok)throw new Error(data.error||'Status check failed');if(!data.server_role_ready){el.textContent='Netlify SUPABASE_SERVICE_ROLE_KEY is missing or cannot access the private Facebook token table. Check the Production secret in Netlify.';el.classList.add('error');return;}if(!data.connected){el.textContent='Not connected yet. Click Connect Facebook Page.';el.classList.add('error');return;}if(Array.isArray(data.missing_permissions)&&data.missing_permissions.length){el.textContent='Facebook account connected, but Meta has not granted: '+data.missing_permissions.join(', ')+'. Update the Meta app permissions and reconnect.';el.classList.add('error');return;}if(data.page_id){el.textContent='Connected to Facebook Page: '+(data.page_name||data.page_id)+'. Required Page permissions verified. You can post properties.';}else{el.textContent='Facebook account connected and permissions verified, but no manageable Facebook Page was returned. Check that your Facebook account has Page access.';el.classList.add('error');}}catch(e){el.textContent=e.message||'Could not verify Facebook connection. Please retry.';el.classList.add('error');}}
 async function postPropertyToFacebook(id,button){const row=rows.find(x=>String(x.id)===String(id));if(!row){alert('Property not found.');return;}const old=button.textContent;button.disabled=true;button.textContent='Posting…';try{const {data:{session}}=await db.auth.getSession();if(!session?.access_token)throw new Error('Please sign in to your Siddhi Realty team account again.');const res=await fetch('/.netlify/functions/meta-post-property',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({property_id:String(id)})});const result=await res.json();if(!res.ok||!result.success)throw new Error(result.error||'Facebook post failed.');alert('Property posted successfully to Facebook Page: '+(result.page_name||'your connected Page'));}catch(e){alert(e.message||'Could not post property to Facebook.');}finally{button.disabled=false;button.textContent=old;}}
+let activeSearchMode='buy';
+document.querySelectorAll('[data-search-mode]').forEach(tab=>tab.onclick=()=>{
+ activeSearchMode=tab.dataset.searchMode;
+ document.querySelectorAll('[data-search-mode]').forEach(t=>t.classList.toggle('active',t===tab));
+ if(activeSearchMode==='buy'){$('filter-deal').value='sale';$('search').value='';}
+ else if(activeSearchMode==='rent'){$('filter-deal').value='rent';$('search').value='';}
+ else {$('filter-deal').value='all';$('search').value=activeSearchMode==='pg'?'PG':activeSearchMode==='plots'?'plot':'commercial';}
+ render();
+});
+$('hero-search-button').onclick=()=>{render();$('results').scrollIntoView({behavior:'smooth',block:'start'});};
+$('search').addEventListener('keydown',e=>{if(e.key==='Enter'){$('hero-search-button').click();}});
 $('apply-filters').onclick=()=>{render();$('results').scrollIntoView({behavior:'smooth',block:'start'});};$('clear-filters').onclick=()=>{['filter-deal','filter-source','filter-category','filter-furnishing','sort-price'].forEach(id=>$(id).value='all');$('sort-price').value='none';['search','min-area','max-area','min-price','max-price'].forEach(id=>$(id).value='');render();};$('language').onchange=e=>{lang=e.target.value;translate();};$('filter-deal').onchange=render;$('filter-source').onchange=render;$('filter-category').onchange=render;$('filter-furnishing').onchange=render;$('sort-price').onchange=render;['search','min-area','max-area','min-price','max-price'].forEach(id=>$(id).oninput=render);$('f-deal').onchange=toggleDeal;$('f-source').onchange=toggleSource;
 $('f-photos').onchange=()=>{$('photo-preview').innerHTML=[...pendingPhotos.map(p=>`<img src="${esc(p.url||p)}">`),...[...$('f-photos').files].map(f=>`<img src="${URL.createObjectURL(f)}">`)].join('');};
 $('add-property').onclick=()=>{document.body.classList.remove('team-mode');resetForm();openForm();};$('cancel-edit').onclick=resetForm;
