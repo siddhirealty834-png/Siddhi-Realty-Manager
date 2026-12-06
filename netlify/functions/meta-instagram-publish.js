@@ -1,5 +1,5 @@
 const graph='https://graph.facebook.com/v27.0';
-const allowed=new Set(['siddhirealty834@gmail.com','siddhirealty8341@gmail.com','siddhirealty8342@gmail.com','siddhirealty8343@gmail.com']);
+const allowed = new Set(['siddhirealty834@gmail.com']);
 const json=(statusCode,body)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify(body)});
 exports.handler=async(event)=>{
  if(event.httpMethod!=='POST')return json(405,{error:'Use POST to publish to Instagram.'});
