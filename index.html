@@ -246,6 +246,7 @@ body.team-mode:not(.mode-dash) main>section.panel:first-child,body.team-mode:not
 <div id="results"></div><footer class="small" data-i="privacy">Public visitors see only listing information and photos. Private contact details are for authorized team accounts.</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4/dist/tus.min.js"></script>
 <script>
 (()=>{'use strict';
 const URL='https://vpmhfzjqhtgvpogghksw.supabase.co',KEY='sb_publishable_1oG5cJuXwGMipPLIyEDBEQ_FjaqfaCs',ADMIN='siddhirealty834@gmail.com',ALLOWED=new Set([ADMIN,'siddhirealty8341@gmail.com','siddhirealty8342@gmail.com','siddhirealty8343@gmail.com']);
@@ -354,7 +355,47 @@ function edit(id){const r=rows.find(x=>String(x.id)===String(id));if(!r)return;e
 function renderMediaPreview(){const box=$('photo-preview');box.innerHTML=pendingPhotos.map((p,i)=>{const url=typeof p==='string'?p:(p.url||p.src||'');const video=(p?.type||'').startsWith('video/')||/\.(mp4|webm|mov)(\?|$)/i.test(url);return `<div style="position:relative;display:inline-flex;flex-direction:column;gap:4px;margin:4px"><div>${video?`<video src="${esc(url)}" muted playsinline controls style="width:140px;height:92px;object-fit:cover;border-radius:8px"></video>`:`<img src="${esc(url)}" alt="Property photo" style="width:140px;height:92px;object-fit:cover;border-radius:8px">`}</div><button type="button" data-remove-media="${i}" class="btn danger" style="padding:5px 8px;font-size:12px">Delete / हटाएँ</button></div>`;}).join('');box.querySelectorAll('[data-remove-media]').forEach(b=>b.onclick=()=>removePropertyMedia(Number(b.dataset.removeMedia)));}
 async function removePropertyMedia(index){const item=pendingPhotos[index];if(!item||!confirm('इस फोटो/वीडियो को इस प्रॉपर्टी से हटाना है?'))return;const path=typeof item==='object'?item.path:null;if(path){const {error}=await db.storage.from('property-photos').remove([path]);if(error)console.warn('Storage object could not be deleted; removing it from the property listing on save:',error.message);}pendingPhotos.splice(index,1);renderMediaPreview();}
 $('f-photos').addEventListener('change',renderMediaPreview);
-async function uploadPhotos(){const files=[...$('f-photos').files];const out=[...pendingPhotos];for(const file of files){if(!file.type.startsWith('image/')&&!file.type.startsWith('video/'))continue;const path=`${Date.now()}-${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;const {error}=await db.storage.from('property-photos').upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});if(error)throw error;const {data}=db.storage.from('property-photos').getPublicUrl(path);out.push({url:data.publicUrl,path,type:file.type,name:file.name});}return out;}
+async function uploadPhotos(){
+ const files=[...$('f-photos').files].filter(file=>file.type.startsWith('image/')||file.type.startsWith('video/'));
+ const out=[...pendingPhotos];
+ if(!files.length)return out;
+ const tooLarge=files.find(file=>file.size>200*1024*1024);
+ if(tooLarge)throw new Error('File is over 200 MB: '+tooLarge.name+'. Please choose a smaller file.');
+ const {data:{session},error:sessionError}=await db.auth.getSession();
+ if(sessionError||!session?.access_token)throw new Error('Session expired. Please sign in again before uploading.');
+ const status=$('form-message');
+ const totalBytes=files.reduce((n,f)=>n+f.size,0);
+ let completedBytes=0;
+ for(let index=0;index<files.length;index++){
+  const file=files[index];
+  const path=`${Date.now()}-${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
+  status.textContent='Uploading '+(index+1)+'/'+files.length+': '+file.name+' (0%)';
+  await new Promise((resolve,reject)=>{
+   const upload=new tus.Upload(file,{
+    endpoint:URL+'/storage/v1/upload/resumable',
+    headers:{authorization:'Bearer '+session.access_token,'x-upsert':'false'},
+    metadata:{bucketName:'property-photos',objectName:path,contentType:file.type,cacheControl:'3600'},
+    chunkSize:6*1024*1024,
+    retryDelays:[0,3000,5000,10000,20000],
+    onError:error=>reject(new Error('Upload failed for '+file.name+': '+(error?.message||String(error)))),
+    onProgress:(uploaded,total)=>{
+     const pct=Math.floor(uploaded/total*100);
+     const overall=Math.floor((completedBytes+uploaded)/totalBytes*100);
+     status.textContent='Uploading '+(index+1)+'/'+files.length+': '+file.name+' — '+pct+'% (Overall '+overall+'%)';
+    },
+    onSuccess:()=>{
+     const {data}=db.storage.from('property-photos').getPublicUrl(path);
+     out.push({url:data.publicUrl,path,type:file.type,name:file.name});
+     completedBytes+=file.size;
+     resolve();
+    }
+   });
+   upload.start();
+  });
+ }
+ status.textContent='All '+files.length+' file(s) uploaded successfully. Saving property…';
+ return out;
+}
 async function del(id){if(!admin||!confirm('Delete this property?'))return;const {error}=await db.from('properties').delete().eq('id',id);if(error){alert(error.message);return;}await load();}
 // Supabase-backed team workspace modules (Clients, Projects, Commercial, CSV)
 const $m=id=>document.getElementById(id);let clientRows=[],projectRows=[];
