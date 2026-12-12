@@ -194,6 +194,79 @@ body.team-mode:not(.mode-dash) main>section.panel:first-child,body.team-mode:not
 .dashboard-main .facebook-summary{margin-top:14px}
 @media(max-width:900px){.dashboard-layout{grid-template-columns:1fr}.dashboard-sidebar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.dashboard-sidebar .sidebar-brand{grid-column:1/-1}.dashboard-sidebar button{text-align:center;padding:8px 5px}}
 @media(max-width:620px){.dashboard-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-main .dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Compact horizontal property cards: less clutter, same information and actions. */
+#results{grid-template-columns:1fr!important;gap:10px!important}
+#results>.property-card{display:grid!important;grid-template-columns:minmax(190px,27%) minmax(0,1fr);gap:12px;padding:10px!important;align-items:stretch}
+#results>.property-card .property-photo-wrap{height:100%;min-height:150px;max-height:190px}
+#results>.property-card .property-card-body{padding:2px 2px 0;gap:7px;min-width:0}
+#results>.property-card .property-title h3{font-size:18px}
+#results>.property-card .property-title p{font-size:13px;margin-top:2px}
+#results>.property-card .property-price{font-size:18px;padding:6px 10px;min-width:105px}
+#results>.property-card .property-meta{padding:7px 8px;gap:3px}
+#results>.property-card .property-card-actions{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+#results>.property-card .property-info-row,#results>.property-card .property-controls-row,#results>.property-card .property-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#results>.property-card .source-chip{font-size:10px;padding:5px 7px}
+#results>.property-card .listing-status-control{padding:3px 6px}
+#results>.property-card .listing-status-control select{padding:4px 6px}
+#results>.property-card .property-buttons button{padding:7px 10px;font-size:11px}
+#results>.property-card .details-action{margin-left:0}
+@media(max-width:620px){
+ #results>.property-card{grid-template-columns:1fr!important;gap:7px}
+ #results>.property-card .property-photo-wrap{height:135px;min-height:135px;max-height:135px}
+ #results>.property-card .property-card-body{padding:2px 1px}
+ #results>.property-card .property-title h3{font-size:17px}
+ #results>.property-card .property-meta{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #results>.property-card .property-buttons{gap:5px}
+ #results>.property-card .property-buttons button{flex:1;min-width:65px;padding:7px 6px;font-size:10px}
+}
+
+/* Distinct listing identities: direct owner = emerald/gold; broker = white/violet. */
+#results>.property-card.owner-card{
+ background:linear-gradient(135deg,#063d2d 0%,#07513b 58%,#0b342d 100%)!important;
+ border:2px solid #d8b64e!important;
+ box-shadow:0 7px 20px #063d2d30!important;color:#f7f4e8
+}
+#results>.property-card.owner-card .property-title h3{color:#ffe18a}
+#results>.property-card.owner-card .property-title p{color:#e2f2e9}
+#results>.property-card.owner-card .property-meta{background:#ffffff13;border:1px solid #ffffff25}
+#results>.property-card.owner-card .property-meta small{color:#c5ddcf}
+#results>.property-card.owner-card .property-meta b{color:#fff}
+#results>.property-card.owner-card .meta-icon{color:#f4d36c}
+#results>.property-card.owner-card .source-chip.owner{background:#f5d878;color:#123c2d;border:1px solid #ffe99b}
+#results>.property-card.owner-card .source-chip:not(.owner){background:#ffffff18;color:#fff;border:1px solid #ffffff35}
+#results>.property-card.owner-card .property-info-row{padding:5px 7px;border-radius:8px;background:#ffffff0d}
+#results>.property-card.owner-card .property-price{background:linear-gradient(135deg,#ffe68e,#e7b936);color:#172817}
+#results>.property-card.owner-card .details-action{background:#f4ca50;color:#142c20;border-color:#ffe18a!important}
+#results>.property-card.owner-card .share-action{background:#f5f2e8;color:#163d30}
+#results>.property-card.owner-card .property-buttons button:not(.whatsapp-action){border:1px solid #d7bd68}
+#results>.property-card.broker-card{
+ background:linear-gradient(110deg,#fff 0%,#fbf9ff 68%,#f0eaff 100%)!important;
+ border:2px solid #7440bd!important;
+ box-shadow:0 7px 20px #48227a1c!important;color:#172342
+}
+#results>.property-card.broker-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(#9a62e8,#4b1e91);border-radius:14px 0 0 14px;pointer-events:none}
+#results>.property-card.broker-card{position:relative}
+#results>.property-card.broker-card .property-title h3{color:#321568}
+#results>.property-card.broker-card .property-title p{color:#40345a}
+#results>.property-card.broker-card .property-meta{background:#eee7fb;border:1px solid #ded0f5}
+#results>.property-card.broker-card .property-meta small{color:#685781}
+#results>.property-card.broker-card .property-meta b{color:#21153c}
+#results>.property-card.broker-card .meta-icon{color:#7136b5}
+#results>.property-card.broker-card .source-chip.broker{background:#59249d;color:#fff;border:1px solid #7e4fc0}
+#results>.property-card.broker-card .source-chip:not(.broker){background:#eee7fb;color:#4d2b78;border:1px solid #d8c7f0}
+#results>.property-card.broker-card .property-info-row{padding:5px 7px;border-radius:8px;background:#f1eafb}
+#results>.property-card.broker-card .property-price{background:linear-gradient(135deg,#eee5ff,#d7c2f6);color:#321568;border:1px solid #c9b0ed}
+#results>.property-card.broker-card .share-action{background:#59249d;color:#fff}
+#results>.property-card.broker-card .details-action{background:#6d32b1;color:#fff;border-color:#8d60c6!important}
+#results>.property-card.broker-card .property-buttons button:not(.whatsapp-action){border:1px solid #cbb6e8}
+#results>.property-card.broker-card .bhk-badge{background:#6029a5}
+#results>.property-card.broker-card .deal-badge{box-shadow:0 2px 8px #24113d30}
+@media(max-width:620px){
+ #results>.property-card.broker-card:before{width:4px}
+ #results>.property-card.owner-card .property-info-row,#results>.property-card.broker-card .property-info-row{padding:5px}
+}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <script>if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));}</script>
@@ -470,75 +543,3 @@ $('property-editor').onsubmit=async e=>{e.preventDefault();if(!team){alert(tr('l
 $('google-login').onclick=async()=>{const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)alert(error.message);};$('logout').onclick=async()=>{await db.auth.signOut();};$('facebook-connect').onclick=async()=>{if(!team){alert(tr('loginRequired'));return;}const button=$('facebook-connect');button.disabled=true;try{const {data,error}=await db.auth.getSession();if(error||!data.session?.access_token)throw new Error('Please sign in again.');const response=await fetch('/.netlify/functions/meta-oauth-start',{headers:{Authorization:'Bearer '+data.session.access_token}});const result=await response.json();if(!response.ok||!result.url)throw new Error(result.error||'Facebook login could not start.');location.href=result.url;}catch(e){alert(e.message||'Facebook login could not start.');button.disabled=false;}};if(location.hash.includes('facebook=connected')){$('facebook-status').textContent='Facebook account connected successfully.';$('facebook-status').classList.remove('error');}db.auth.getSession().then(({data})=>sessionUI(data.session));db.auth.onAuthStateChange((_e,s)=>sessionUI(s));translate();
 })();
 </script></body></html>
-
-/* Compact horizontal property cards: less clutter, same information and actions. */
-#results{grid-template-columns:1fr!important;gap:10px!important}
-#results>.property-card{display:grid!important;grid-template-columns:minmax(190px,27%) minmax(0,1fr);gap:12px;padding:10px!important;align-items:stretch}
-#results>.property-card .property-photo-wrap{height:100%;min-height:150px;max-height:190px}
-#results>.property-card .property-card-body{padding:2px 2px 0;gap:7px;min-width:0}
-#results>.property-card .property-title h3{font-size:18px}
-#results>.property-card .property-title p{font-size:13px;margin-top:2px}
-#results>.property-card .property-price{font-size:18px;padding:6px 10px;min-width:105px}
-#results>.property-card .property-meta{padding:7px 8px;gap:3px}
-#results>.property-card .property-card-actions{display:flex;flex-direction:column;align-items:stretch;gap:6px}
-#results>.property-card .property-info-row,#results>.property-card .property-controls-row,#results>.property-card .property-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-#results>.property-card .source-chip{font-size:10px;padding:5px 7px}
-#results>.property-card .listing-status-control{padding:3px 6px}
-#results>.property-card .listing-status-control select{padding:4px 6px}
-#results>.property-card .property-buttons button{padding:7px 10px;font-size:11px}
-#results>.property-card .details-action{margin-left:0}
-@media(max-width:620px){
- #results>.property-card{grid-template-columns:1fr!important;gap:7px}
- #results>.property-card .property-photo-wrap{height:135px;min-height:135px;max-height:135px}
- #results>.property-card .property-card-body{padding:2px 1px}
- #results>.property-card .property-title h3{font-size:17px}
- #results>.property-card .property-meta{grid-template-columns:repeat(4,minmax(0,1fr))}
- #results>.property-card .property-buttons{gap:5px}
- #results>.property-card .property-buttons button{flex:1;min-width:65px;padding:7px 6px;font-size:10px}
-}
-
-/* Distinct listing identities: direct owner = emerald/gold; broker = white/violet. */
-#results>.property-card.owner-card{
- background:linear-gradient(135deg,#063d2d 0%,#07513b 58%,#0b342d 100%)!important;
- border:2px solid #d8b64e!important;
- box-shadow:0 7px 20px #063d2d30!important;color:#f7f4e8
-}
-#results>.property-card.owner-card .property-title h3{color:#ffe18a}
-#results>.property-card.owner-card .property-title p{color:#e2f2e9}
-#results>.property-card.owner-card .property-meta{background:#ffffff13;border:1px solid #ffffff25}
-#results>.property-card.owner-card .property-meta small{color:#c5ddcf}
-#results>.property-card.owner-card .property-meta b{color:#fff}
-#results>.property-card.owner-card .meta-icon{color:#f4d36c}
-#results>.property-card.owner-card .source-chip.owner{background:#f5d878;color:#123c2d;border:1px solid #ffe99b}
-#results>.property-card.owner-card .source-chip:not(.owner){background:#ffffff18;color:#fff;border:1px solid #ffffff35}
-#results>.property-card.owner-card .property-info-row{padding:5px 7px;border-radius:8px;background:#ffffff0d}
-#results>.property-card.owner-card .property-price{background:linear-gradient(135deg,#ffe68e,#e7b936);color:#172817}
-#results>.property-card.owner-card .details-action{background:#f4ca50;color:#142c20;border-color:#ffe18a!important}
-#results>.property-card.owner-card .share-action{background:#f5f2e8;color:#163d30}
-#results>.property-card.owner-card .property-buttons button:not(.whatsapp-action){border:1px solid #d7bd68}
-#results>.property-card.broker-card{
- background:linear-gradient(110deg,#fff 0%,#fbf9ff 68%,#f0eaff 100%)!important;
- border:2px solid #7440bd!important;
- box-shadow:0 7px 20px #48227a1c!important;color:#172342
-}
-#results>.property-card.broker-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(#9a62e8,#4b1e91);border-radius:14px 0 0 14px;pointer-events:none}
-#results>.property-card.broker-card{position:relative}
-#results>.property-card.broker-card .property-title h3{color:#321568}
-#results>.property-card.broker-card .property-title p{color:#40345a}
-#results>.property-card.broker-card .property-meta{background:#eee7fb;border:1px solid #ded0f5}
-#results>.property-card.broker-card .property-meta small{color:#685781}
-#results>.property-card.broker-card .property-meta b{color:#21153c}
-#results>.property-card.broker-card .meta-icon{color:#7136b5}
-#results>.property-card.broker-card .source-chip.broker{background:#59249d;color:#fff;border:1px solid #7e4fc0}
-#results>.property-card.broker-card .source-chip:not(.broker){background:#eee7fb;color:#4d2b78;border:1px solid #d8c7f0}
-#results>.property-card.broker-card .property-info-row{padding:5px 7px;border-radius:8px;background:#f1eafb}
-#results>.property-card.broker-card .property-price{background:linear-gradient(135deg,#eee5ff,#d7c2f6);color:#321568;border:1px solid #c9b0ed}
-#results>.property-card.broker-card .share-action{background:#59249d;color:#fff}
-#results>.property-card.broker-card .details-action{background:#6d32b1;color:#fff;border-color:#8d60c6!important}
-#results>.property-card.broker-card .property-buttons button:not(.whatsapp-action){border:1px solid #cbb6e8}
-#results>.property-card.broker-card .bhk-badge{background:#6029a5}
-#results>.property-card.broker-card .deal-badge{box-shadow:0 2px 8px #24113d30}
-@media(max-width:620px){
- #results>.property-card.broker-card:before{width:4px}
- #results>.property-card.owner-card .property-info-row,#results>.property-card.broker-card .property-info-row{padding:5px}
-}
