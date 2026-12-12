@@ -25,7 +25,13 @@ exports.handler=async(event)=>{
   const pr=await fetch(graph+'/'+encodeURIComponent(c.page_id)+'?fields=instagram_business_account{id,username}&access_token='+encodeURIComponent(c.page_access_token)),pd=await pr.json();
   const ig=pd.instagram_business_account;if(!pr.ok||pd.error||!ig?.id)return json(409,{error:'Link an Instagram Professional account to this Facebook Page first.'});
   const fullCaption=caption+'\n\nContact Siddhi Realty: +91 90049 20803';
-  let creationId;
+  let creationId=String(body.creationId||'').trim();
+  if(creationId){
+    const sr=await fetch(graph+'/'+encodeURIComponent(creationId)+'?fields=status_code&access_token='+encodeURIComponent(c.page_access_token)),sd=await sr.json();
+    if(!sr.ok||sd.error)return json(502,{error:'Instagram video status check failed: '+(sd.error?.message||'Unknown Graph API error')});
+    if(sd.status_code==='ERROR')return json(502,{error:'Instagram video processing failed. Check the MP4/MOV format and try again.'});
+    if(sd.status_code!=='FINISHED')return json(202,{success:false,processing:true,creationId,message:'Instagram is processing the video. Please wait…'});
+  }
   if(mediaType==='carousel'&&mediaItems.length>1){
     const children=[];
     for(const imageUrl of mediaItems){const child=await fetch(graph+'/'+encodeURIComponent(ig.id)+'/media',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({image_url:imageUrl,is_carousel_item:'true',access_token:c.page_access_token}).toString()});const cd=await child.json();if(!child.ok||cd.error||!cd.id)return json(502,{error:'Instagram carousel photo preparation failed: '+(cd.error?.message||'Unknown error')});children.push(cd.id)}
@@ -35,11 +41,7 @@ exports.handler=async(event)=>{
     if(mediaType==='video'){createParams.video_url=mediaItems[0];createParams.media_type='REELS'}else createParams.image_url=mediaItems[0];
     const create=await fetch(graph+'/'+encodeURIComponent(ig.id)+'/media',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(createParams).toString()});
     const container=await create.json();if(!create.ok||container.error||!container.id)return json(502,{error:'Instagram media creation failed: '+(container.error?.message||'Unknown Graph API error')});creationId=container.id;
-    if(mediaType==='video'){
-      let ready=false;
-      for(let attempt=0;attempt<20;attempt++){await new Promise(resolve=>setTimeout(resolve,3000));const sr=await fetch(graph+'/'+encodeURIComponent(creationId)+'?fields=status_code&access_token='+encodeURIComponent(c.page_access_token)),sd=await sr.json();if(!sr.ok||sd.error)break;if(sd.status_code==='FINISHED'){ready=true;break}if(sd.status_code==='ERROR')return json(502,{error:'Instagram video processing failed. Check the MP4/MOV format and try again.'});}
-      if(!ready)return json(202,{success:false,processing:true,message:'Instagram is still processing this Reel. Please try publishing again shortly.'});
-    }
+    if(mediaType==='video')return json(202,{success:false,processing:true,creationId,message:'Instagram is processing the video. Please wait…'});
   }
   const publish=await fetch(graph+'/'+encodeURIComponent(ig.id)+'/media_publish',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({creation_id:creationId,access_token:c.page_access_token}).toString()});
   const result=await publish.json();if(!publish.ok||result.error||!result.id)return json(502,{error:'Instagram publish failed: '+(result.error?.message||'Unknown Graph API error')});
