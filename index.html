@@ -267,6 +267,54 @@ body.team-mode:not(.mode-dash) main>section.panel:first-child,body.team-mode:not
  #results>.property-card.broker-card:before{width:4px}
  #results>.property-card.owner-card .property-info-row,#results>.property-card.broker-card .property-info-row{padding:5px}
 }
+
+
+/* Follow-up fixes: restore grid/list toggle and readable owner contact number. */
+@media(min-width:621px){
+ #results{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #results.list-view{grid-template-columns:1fr!important}
+}
+@media(max-width:620px){
+ #results{grid-template-columns:1fr!important}
+}
+#results>.property-card.owner-card .phone-link{
+ color:#fff!important;background:#ffffff16;border:1px solid #e7cd78;
+ border-radius:7px;padding:5px 9px;text-decoration:none;font-weight:900;
+}
+#results>.property-card.owner-card .phone-link:visited{color:#fff!important}
+#results>.property-card.broker-card .phone-link{
+ color:#321568!important;background:#eee7fb;border:1px solid #d8c7f0;
+ border-radius:7px;padding:5px 9px;text-decoration:none;font-weight:900;
+}
+
+/* Final layout correction: restore true card grid and keep list mode available. */
+@media(min-width:621px){
+ #results{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important}
+ #results.list-view{grid-template-columns:1fr!important}
+ #results>.property-card{display:flex!important;flex-direction:column!important;gap:0!important}
+ #results>.property-card .property-photo-wrap{height:190px!important;min-height:190px!important;max-height:190px!important}
+ #results.list-view>.property-card{display:grid!important;grid-template-columns:minmax(220px,36%) minmax(0,1fr)!important;gap:12px!important}
+ #results.list-view>.property-card .property-photo-wrap{height:100%!important;min-height:210px!important;max-height:none!important}
+}
+@media(max-width:620px){
+ #results{display:grid!important;grid-template-columns:1fr!important;gap:12px!important}
+ #results>.property-card{display:flex!important;flex-direction:column!important}
+ #results>.property-card .property-photo-wrap{height:150px!important;min-height:150px!important;max-height:150px!important}
+}
+#results>.property-card.owner-card .phone-link,
+#results>.property-card.owner-card .phone-link:visited{
+ display:inline-flex!important;align-items:center;color:#fff!important;
+ background:#087447!important;border:1px solid #f5d878!important;
+ border-radius:8px;padding:6px 11px;text-decoration:none!important;
+ font-size:14px;font-weight:950;text-shadow:0 1px 1px #003b25;
+}
+#results>.property-card.broker-card .phone-link,
+#results>.property-card.broker-card .phone-link:visited{
+ display:inline-flex!important;align-items:center;color:#321568!important;
+ background:#eee7fb!important;border:1px solid #b99add!important;
+ border-radius:8px;padding:6px 11px;text-decoration:none!important;
+ font-size:14px;font-weight:950;
+}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <script>if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));}</script>
@@ -543,49 +591,3 @@ $('property-editor').onsubmit=async e=>{e.preventDefault();if(!team){alert(tr('l
 $('google-login').onclick=async()=>{const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)alert(error.message);};$('logout').onclick=async()=>{await db.auth.signOut();};$('facebook-connect').onclick=async()=>{if(!team){alert(tr('loginRequired'));return;}const button=$('facebook-connect');button.disabled=true;try{const {data,error}=await db.auth.getSession();if(error||!data.session?.access_token)throw new Error('Please sign in again.');const response=await fetch('/.netlify/functions/meta-oauth-start',{headers:{Authorization:'Bearer '+data.session.access_token}});const result=await response.json();if(!response.ok||!result.url)throw new Error(result.error||'Facebook login could not start.');location.href=result.url;}catch(e){alert(e.message||'Facebook login could not start.');button.disabled=false;}};if(location.hash.includes('facebook=connected')){$('facebook-status').textContent='Facebook account connected successfully.';$('facebook-status').classList.remove('error');}db.auth.getSession().then(({data})=>sessionUI(data.session));db.auth.onAuthStateChange((_e,s)=>sessionUI(s));translate();
 })();
 </script></body></html>
-/* Follow-up fixes: restore grid/list toggle and readable owner contact number. */
-@media(min-width:621px){
- #results{grid-template-columns:repeat(2,minmax(0,1fr))!important}
- #results.list-view{grid-template-columns:1fr!important}
-}
-@media(max-width:620px){
- #results{grid-template-columns:1fr!important}
-}
-#results>.property-card.owner-card .phone-link{
- color:#fff!important;background:#ffffff16;border:1px solid #e7cd78;
- border-radius:7px;padding:5px 9px;text-decoration:none;font-weight:900;
-}
-#results>.property-card.owner-card .phone-link:visited{color:#fff!important}
-#results>.property-card.broker-card .phone-link{
- color:#321568!important;background:#eee7fb;border:1px solid #d8c7f0;
- border-radius:7px;padding:5px 9px;text-decoration:none;font-weight:900;
-}
-
-/* Final layout correction: restore true card grid and keep list mode available. */
-@media(min-width:621px){
- #results{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important}
- #results.list-view{grid-template-columns:1fr!important}
- #results>.property-card{display:flex!important;flex-direction:column!important;gap:0!important}
- #results>.property-card .property-photo-wrap{height:190px!important;min-height:190px!important;max-height:190px!important}
- #results.list-view>.property-card{display:grid!important;grid-template-columns:minmax(220px,36%) minmax(0,1fr)!important;gap:12px!important}
- #results.list-view>.property-card .property-photo-wrap{height:100%!important;min-height:210px!important;max-height:none!important}
-}
-@media(max-width:620px){
- #results{display:grid!important;grid-template-columns:1fr!important;gap:12px!important}
- #results>.property-card{display:flex!important;flex-direction:column!important}
- #results>.property-card .property-photo-wrap{height:150px!important;min-height:150px!important;max-height:150px!important}
-}
-#results>.property-card.owner-card .phone-link,
-#results>.property-card.owner-card .phone-link:visited{
- display:inline-flex!important;align-items:center;color:#fff!important;
- background:#087447!important;border:1px solid #f5d878!important;
- border-radius:8px;padding:6px 11px;text-decoration:none!important;
- font-size:14px;font-weight:950;text-shadow:0 1px 1px #003b25;
-}
-#results>.property-card.broker-card .phone-link,
-#results>.property-card.broker-card .phone-link:visited{
- display:inline-flex!important;align-items:center;color:#321568!important;
- background:#eee7fb!important;border:1px solid #b99add!important;
- border-radius:8px;padding:6px 11px;text-decoration:none!important;
- font-size:14px;font-weight:950;
-}
