@@ -22,9 +22,10 @@ exports.handler = async (event) => {
     const conn=(await cr.json())?.[0];
     if(!conn?.page_id||!conn?.page_access_token)return json(409,{error:'Connect your Facebook Page first.'});
     const message=(title?title+'\n\n':'')+caption+'\n\nContact Siddhi Realty: +91 90049 20803';
-    const endpoint=media?graph+'/'+encodeURIComponent(conn.page_id)+'/photos':graph+'/'+encodeURIComponent(conn.page_id)+'/feed';
+    const mediaType=String(body.mediaType||'image');
+    const endpoint=media&&mediaType==='video'?graph+'/'+encodeURIComponent(conn.page_id)+'/videos':media?graph+'/'+encodeURIComponent(conn.page_id)+'/photos':graph+'/'+encodeURIComponent(conn.page_id)+'/feed';
     const params=new URLSearchParams({access_token:conn.page_access_token});
-    if(media){params.set('url',media);params.set('caption',message);params.set('published','true')}else params.set('message',message);
+    if(media&&mediaType==='video'){params.set('file_url',media);params.set('description',message)}else if(media){params.set('url',media);params.set('caption',message);params.set('published','true')}else params.set('message',message);
     const pr=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:params.toString()});
     const result=await pr.json();
     if(!pr.ok||result.error)return json(502,{error:'Facebook rejected the post: '+(result.error?.message||'Unknown Graph API error')});
