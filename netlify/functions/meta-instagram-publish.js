@@ -32,6 +32,7 @@ exports.handler=async(event)=>{
     if(sd.status_code==='ERROR')return json(502,{error:'Instagram video processing failed. Check the MP4/MOV format and try again.'});
     if(sd.status_code!=='FINISHED')return json(202,{success:false,processing:true,creationId,message:'Instagram is processing the video. Please wait…'});
   }
+  if(!creationId){
   if(mediaType==='carousel'&&mediaItems.length>1){
     const children=[];
     for(const imageUrl of mediaItems){const child=await fetch(graph+'/'+encodeURIComponent(ig.id)+'/media',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({image_url:imageUrl,is_carousel_item:'true',access_token:c.page_access_token}).toString()});const cd=await child.json();if(!child.ok||cd.error||!cd.id)return json(502,{error:'Instagram carousel photo preparation failed: '+(cd.error?.message||'Unknown error')});children.push(cd.id)}
@@ -42,6 +43,7 @@ exports.handler=async(event)=>{
     const create=await fetch(graph+'/'+encodeURIComponent(ig.id)+'/media',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(createParams).toString()});
     const container=await create.json();if(!create.ok||container.error||!container.id)return json(502,{error:'Instagram media creation failed: '+(container.error?.message||'Unknown Graph API error')});creationId=container.id;
     if(mediaType==='video')return json(202,{success:false,processing:true,creationId,message:'Instagram is processing the video. Please wait…'});
+  }
   }
   const publish=await fetch(graph+'/'+encodeURIComponent(ig.id)+'/media_publish',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({creation_id:creationId,access_token:c.page_access_token}).toString()});
   const result=await publish.json();if(!publish.ok||result.error||!result.id)return json(502,{error:'Instagram publish failed: '+(result.error?.message||'Unknown Graph API error')});
