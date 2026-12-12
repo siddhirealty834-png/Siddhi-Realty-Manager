@@ -5,7 +5,7 @@ exports.handler=async(event)=>{
  if(event.httpMethod!=='POST')return json(405,{error:'Use POST to publish to Instagram.'});
  const supabaseUrl=process.env.SUPABASE_URL,serviceKey=process.env.SUPABASE_SERVICE_ROLE_KEY,publicKey=process.env.SUPABASE_ANON_KEY||'sb_publishable_1oG5cJuXwGMipPLIyEDBEQ_FjaqfaCs';
  if(!supabaseUrl||!serviceKey||!publicKey)return json(500,{error:'Supabase server settings are incomplete.'});
- const token=(event.headers.authorization||event.headers.Authorization||'').match(/^Bearer\\s+(.+)$/i)?.[1];
+ const token=(event.headers.authorization||event.headers.Authorization||'').match(/^Bearer\s+(.+)$/i)?.[1];
  if(!token)return json(401,{error:'Please sign in before publishing.'});
  try{
   const ur=await fetch(supabaseUrl+'/auth/v1/user',{headers:{apikey:publicKey,Authorization:'Bearer '+token}}),user=await ur.json(),email=String(user?.email||'').toLowerCase();
