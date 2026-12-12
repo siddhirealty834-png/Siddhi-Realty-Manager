@@ -14,6 +14,9 @@ exports.handler=async(event)=>{
   const scopes=String(c.granted_scopes||'').split(',').filter(Boolean);
   const required=['instagram_basic','instagram_content_publish'];
   const missing=required.filter(x=>!scopes.includes(x));
+  // Do not misreport an API permission problem as an Instagram-Page unlinking problem.
+  // The connected Page may be correct while the Meta Login configuration has not granted Instagram scopes.
+  if(missing.length)return json(200,{connected:false,page_name:c.page_name,page_id:c.page_id,missing_permissions:missing,needs_meta_setup:true,error:'Facebook Page is connected, but the Meta app has not granted the required Instagram permissions: '+missing.join(', ')+'. Update the Meta Login for Business configuration and reconnect Facebook to approve them.'});
   const url='https://graph.facebook.com/v27.0/'+encodeURIComponent(c.page_id)+'?fields=instagram_business_account{id,username}&access_token='+encodeURIComponent(c.page_access_token);
   const gr=await fetch(url),data=await gr.json();
   if(!gr.ok||data.error)return json(200,{connected:false,page_name:c.page_name,missing_permissions:missing,error:'Meta could not read a linked Instagram Professional account: '+(data.error?.message||'No linked Instagram account found.'),needs_meta_setup:true});
