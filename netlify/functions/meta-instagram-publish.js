@@ -11,9 +11,10 @@ exports.handler=async(event)=>{
   const ur=await fetch(supabaseUrl+'/auth/v1/user',{headers:{apikey:publicKey,Authorization:'Bearer '+token}}),user=await ur.json(),email=String(user?.email||'').toLowerCase();
   if(!ur.ok||!allowed.has(email))return json(403,{error:'This team account is not authorized to publish.'});
   let body;try{body=JSON.parse(event.body||'{}')}catch(_){return json(400,{error:'Invalid request body.'})}
-  const caption=String(body.caption||'').trim().slice(0,2100),imageUrl=String(body.media||'').trim();
+  const caption=String(body.caption||'').trim().slice(0,2100),mediaUrl=String(body.media||'').trim(),mediaType=String(body.mediaType||'image');
   if(!caption)return json(400,{error:'Please enter an Instagram caption.'});
-  if(!/^https:\\/\\//i.test(imageUrl)||imageUrl.length>2000)return json(400,{error:'Instagram requires a publicly accessible HTTPS image URL.'});
+  if(!/^https:\/\//i.test(mediaUrl)||mediaUrl.length>2000)return json(400,{error:'Instagram requires a publicly accessible HTTPS media URL.'});
+  if(!['image','video'].includes(mediaType))return json(400,{error:'Choose an image or video file.'});
   const cr=await fetch(supabaseUrl+'/rest/v1/meta_connections?provider=eq.facebook&owner_user_id=eq.'+encodeURIComponent(user.id)+'&select=page_id,page_name,page_access_token,granted_scopes&limit=1',{headers:{apikey:serviceKey,Authorization:'Bearer '+serviceKey,Accept:'application/json'}});
   if(!cr.ok)return json(502,{error:'Could not read the connected Facebook Page.'});
   const c=(await cr.json())?.[0];if(!c?.page_id||!c?.page_access_token)return json(409,{error:'Connect your Facebook Page first.'});
@@ -22,8 +23,15 @@ exports.handler=async(event)=>{
   const pr=await fetch(graph+'/'+encodeURIComponent(c.page_id)+'?fields=instagram_business_account{id,username}&access_token='+encodeURIComponent(c.page_access_token)),pd=await pr.json();
   const ig=pd.instagram_business_account;if(!pr.ok||pd.error||!ig?.id)return json(409,{error:'Link an Instagram Professional account to this Facebook Page first.'});
   const fullCaption=caption+'\\n\\nContact Siddhi Realty: +91 90049 20803';
-  const create=await fetch(graph+'/'+encodeURIComponent(ig.id)+'/media',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({image_url:imageUrl,caption:fullCaption,access_token:c.page_access_token}).toString()});
+  const createParams={caption:fullCaption,access_token:c.page_access_token};
+  if(mediaType==='video'){createParams.video_url=mediaUrl;createParams.media_type='REELS'}else createParams.image_url=mediaUrl;
+  const create=await fetch(graph+'/'+encodeURIComponent(ig.id)+'/media',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(createParams).toString()});
   const container=await create.json();if(!create.ok||container.error||!container.id)return json(502,{error:'Instagram media creation failed: '+(container.error?.message||'Unknown Graph API error')});
+  if(mediaType==='video'){
+   let ready=false;
+   for(let attempt=0;attempt<8;attempt++){await new Promise(resolve=>setTimeout(resolve,1000));const sr=await fetch(graph+'/'+encodeURIComponent(container.id)+'?fields=status_code&access_token='+encodeURIComponent(c.page_access_token)),sd=await sr.json();if(!sr.ok||sd.error)break;if(sd.status_code==='FINISHED'){ready=true;break}if(sd.status_code==='ERROR')return json(502,{error:'Instagram video processing failed. Check the MP4/MOV format and try again.'});}
+   if(!ready)return json(202,{success:false,processing:true,message:'Instagram is still processing this Reel. Please try publishing again shortly.'});
+  }
   const publish=await fetch(graph+'/'+encodeURIComponent(ig.id)+'/media_publish',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({creation_id:container.id,access_token:c.page_access_token}).toString()});
   const result=await publish.json();if(!publish.ok||result.error||!result.id)return json(502,{error:'Instagram publish failed: '+(result.error?.message||'Unknown Graph API error')});
   return json(200,{success:true,username:ig.username||null,media_id:result.id});
