@@ -6,6 +6,10 @@ on:
     - cron: '30 8 * * *'
     - cron: '30 12 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/siddhi-realty-auto-post.yml'
 
 permissions:
   contents: read
