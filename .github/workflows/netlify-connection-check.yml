@@ -1,0 +1,44 @@
+name: Netlify connection check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-netlify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Netlify access and latest deploy
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          SITE_NAME: loquacious-syrniki-bb8f05
+        run: |
+          set -euo pipefail
+          if [ -z "${NETLIFY_AUTH_TOKEN:-}" ]; then
+            echo "::error::Missing NETLIFY_AUTH_TOKEN repository secret."
+            exit 1
+          fi
+
+          sites=$(curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+            "https://api.netlify.com/api/v1/sites")
+          site_id=$(printf '%s' "$sites" | jq -r --arg name "$SITE_NAME" '.[] | select(.name == $name) | .id' | head -n1)
+
+          if [ -z "$site_id" ] || [ "$site_id" = "null" ]; then
+            echo "::error::Could not find Netlify site named $SITE_NAME for this token."
+            exit 1
+          fi
+
+          echo "Netlify API authentication: OK"
+          echo "Site: $SITE_NAME"
+          echo "Site ID: $site_id"
+
+          deploys=$(curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+            "https://api.netlify.com/api/v1/sites/$site_id/deploys?per_page=5")
+          printf '%s' "$deploys" | jq -r '
+            .[] |
+            "Deploy: \(.id) | state=\(.state) | context=\(.context) | created=\(.created_at) | published=\(.published_at // "not published")"
+          '
