@@ -1,3 +1,4 @@
+// Shared handler for the three independently registered Netlify cron triggers.
 const graph='https://graph.facebook.com/v27.0';
 const SUPABASE_URL=process.env.SUPABASE_URL;
 const SERVICE_KEY=process.env.SUPABASE_SERVICE_ROLE_KEY;
