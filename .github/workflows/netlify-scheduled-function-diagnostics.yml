@@ -1,0 +1,55 @@
+name: Netlify scheduled function diagnostics
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-functions:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect deployed Netlify functions
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          SITE_NAME: loquacious-syrniki-bb8f05
+        run: |
+          set -euo pipefail
+          test -n "${NETLIFY_AUTH_TOKEN:-}" || { echo "::error::Missing NETLIFY_AUTH_TOKEN"; exit 1; }
+
+          sites=$(curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+            "https://api.netlify.com/api/v1/sites")
+          site_id=$(printf '%s' "$sites" | jq -r --arg name "$SITE_NAME" '.[] | select(.name == $name) | .id' | head -n1)
+          test -n "$site_id" && test "$site_id" != "null"
+
+          echo "=== SITE ==="
+          curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+            "https://api.netlify.com/api/v1/sites/$site_id" | jq '{name, url, ssl_url, published_deploy: .published_deploy.id, functions_region, build_settings: {base, dir, functions_dir}}'
+
+          deploys=$(curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+            "https://api.netlify.com/api/v1/sites/$site_id/deploys?per_page=1")
+          deploy_id=$(printf '%s' "$deploys" | jq -r '.[0].id')
+          echo "=== LATEST DEPLOY ==="
+          printf '%s' "$deploys" | jq '.[0] | {id, state, context, created_at, published_at, commit_ref, commit_url}'
+
+          echo "=== SITE FUNCTIONS ENDPOINT ==="
+          code=$(curl --silent --show-error -o /tmp/site-functions.json -w '%{http_code}' \
+            -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+            "https://api.netlify.com/api/v1/sites/$site_id/functions")
+          echo "HTTP $code"
+          head -c 5000 /tmp/site-functions.json; echo
+
+          echo "=== DEPLOY FUNCTIONS ENDPOINT ==="
+          code=$(curl --silent --show-error -o /tmp/deploy-functions.json -w '%{http_code}' \
+            -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+            "https://api.netlify.com/api/v1/deploys/$deploy_id/functions")
+          echo "HTTP $code"
+          head -c 5000 /tmp/deploy-functions.json; echo
+
+          echo "=== SCHEDULER SOURCE CONFIG (repository) ==="
+          echo "Expected function: marketing-scheduler"
+          echo "Expected schedule: 30 4,8,12 * * * UTC (10:00, 14:00, 18:00 Asia/Kolkata)"
