@@ -2,6 +2,10 @@ name: Netlify scheduled function diagnostics
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'netlify/functions/**'
 
 permissions:
   contents: read
@@ -10,6 +14,8 @@ jobs:
   inspect-functions:
     runs-on: ubuntu-latest
     steps:
+      - name: Wait for Netlify production deploy
+        run: sleep 120
       - name: Inspect deployed Netlify functions
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
@@ -41,14 +47,14 @@ jobs:
             -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
             "https://api.netlify.com/api/v1/sites/$site_id/functions")
           echo "HTTP $code"
-          head -c 5000 /tmp/site-functions.json; echo
+          jq '{functions: [.functions[]? | select(.n | startswith("marketing-scheduler")) | {name: .n, schedule: .schedule, created_at: .c, endpoint: .endpoint}]}' /tmp/site-functions.json
 
           echo "=== DEPLOY FUNCTIONS ENDPOINT ==="
           code=$(curl --silent --show-error -o /tmp/deploy-functions.json -w '%{http_code}' \
             -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
             "https://api.netlify.com/api/v1/deploys/$deploy_id/functions")
           echo "HTTP $code"
-          head -c 5000 /tmp/deploy-functions.json; echo
+          jq '{functions: [.functions[]? | select(.n | startswith("marketing-scheduler")) | {name: .n, schedule: .schedule, created_at: .c, endpoint: .endpoint}]}' /tmp/deploy-functions.json
 
           echo "=== SCHEDULER SOURCE CONFIG (repository) ==="
           echo "Expected function: marketing-scheduler"
