@@ -20,7 +20,7 @@
 <section id="admin" class="panel hidden"><div class="topline"><h2>Admin Review</h2><button class="btn ghost smallbtn" data-home>Back</button></div><h3>Property Submissions</h3><div id="adminProps"></div><h3>Site Visits</h3><div id="adminVisits"></div></section>
 </section></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
-(()=>{'use strict';const URL='https://vpmhfzjqhtgvpogghksw.supabase.co',KEY='sb_publishable_1oG5cJuXwGMipPLIyEDBEQ_FjaqfaCs',ADMIN='siddhirealty834@gmail.com',STAFF=['siddhirealty8341@gmail.com','siddhirealty8342@gmail.com','siddhirealty8343@gmail.com'],ALLOWED=[ADMIN,...STAFF],db=supabase.createClient(URL,KEY),$=id=>document.getElementById(id);let user=null,admin=false;
+(()=>{'use strict';const SUPABASE_URL='https://vpmhfzjqhtgvpogghksw.supabase.co',KEY='sb_publishable_1oG5cJuXwGMipPLIyEDBEQ_FjaqfaCs',ADMIN='siddhirealty834@gmail.com',STAFF=['siddhirealty8341@gmail.com','siddhirealty8342@gmail.com','siddhirealty8343@gmail.com'],ALLOWED=[ADMIN,...STAFF],db=supabase.createClient(SUPABASE_URL,KEY),$=id=>document.getElementById(id);let user=null,admin=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function msg(id,text,bad=false){const el=$(id);el.textContent=text;el.classList.remove('hidden');el.classList.toggle('bad',bad)}
 function show(id){['home','propertyForm','visitForm','mine','admin'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
