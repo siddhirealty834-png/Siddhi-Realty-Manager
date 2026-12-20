@@ -45,6 +45,9 @@ exports.handler=async(event)=>{
     if(mediaType==='video')return json(202,{success:false,processing:true,creationId,message:'Instagram is processing the video. Please wait…'});
   }
   }
+  // Split media-container creation from publishing so each Netlify invocation stays short.
+  // The client polls this creationId; the next request publishes only after Meta reports FINISHED.
+  if(!body.creationId)return json(202,{success:false,processing:true,creationId,message:'Instagram media is being prepared. Please wait…'});
   const publish=await fetch(graph+'/'+encodeURIComponent(ig.id)+'/media_publish',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({creation_id:creationId,access_token:c.page_access_token}).toString()});
   const result=await publish.json();if(!publish.ok||result.error||!result.id)return json(502,{error:'Instagram publish failed: '+(result.error?.message||'Unknown Graph API error')});
   return json(200,{success:true,username:ig.username||null,media_id:result.id});
