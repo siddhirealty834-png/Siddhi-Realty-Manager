@@ -17,7 +17,7 @@ const financeCaption=service=>[service+' Assistance','Siddhi Realty','Home Loan 
 
 async function makeFinanceCreativeImage(service,date){
   if(!OPENAI_API_KEY)throw new Error('OPENAI_API_KEY is missing in Netlify environment variables');
-  const prompt='Create a premium, realistic finance-services promotional visual for '+service+' in India. Show a tasteful Indian home, keys, business desk or car depending on service. Add a clean, high-contrast navy-and-gold footer with the exact readable text 'Siddhi Realty' and '+91 90049 20803'. Keep all other text minimal. No bank logos, no misleading approval promises. Portrait 4:5 social media composition, clean navy blue and warm gold corporate palette, polished professional advertising photography.';
+  const prompt=`Create a premium, realistic finance-services promotional visual for ${service} in India. Show a tasteful Indian home, keys, business desk or car depending on service. Add a clean, high-contrast navy-and-gold footer with the exact readable text “Siddhi Realty” and “+91 90049 20803”. Keep all other text minimal. No bank logos, no misleading approval promises. Portrait 4:5 social media composition, clean navy blue and warm gold corporate palette, polished professional advertising photography.`;
   const response=await fetch('https://api.openai.com/v1/images/generations',{method:'POST',headers:{Authorization:'Bearer '+OPENAI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:'gpt-image-1',prompt,size:'1024x1536',quality:'medium',n:1,output_format:'png'})});
   const payload=await response.json();
   if(!response.ok)throw new Error('OpenAI finance image failed ('+response.status+'): '+String(payload.error?.message||'Unknown API error').slice(0,300));
