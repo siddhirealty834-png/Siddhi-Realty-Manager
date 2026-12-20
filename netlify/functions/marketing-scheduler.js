@@ -3,7 +3,7 @@
 const graph='https://graph.facebook.com/v27.0';
 const SUPABASE_URL=process.env.SUPABASE_URL, SERVICE_KEY=process.env.SUPABASE_SERVICE_ROLE_KEY;
 const SITE_ORIGIN=process.env.URL||process.env.DEPLOY_PRIME_URL||process.env.DEPLOY_URL||'';
-const FINANCE_IMAGE_URL=process.env.FINANCE_POST_IMAGE_URL||(SITE_ORIGIN?SITE_ORIGIN.replace(/\\/$/,'')+'/assets/siddhi-finance-creative.svg':'');
+const FINANCE_IMAGE_URL=process.env.FINANCE_POST_IMAGE_URL||(SITE_ORIGIN?SITE_ORIGIN.replace(/\/$/,'')+'/assets/siddhi-finance-creative.svg':'');
 const OPENAI_API_KEY=process.env.OPENAI_API_KEY;
 const headers={apikey:SERVICE_KEY,Authorization:'Bearer '+SERVICE_KEY,'Content-Type':'application/json'};
 const json=(statusCode,body)=>({statusCode,body:JSON.stringify(body)});
