@@ -1,15 +1,7 @@
 name: Siddhi Realty automatic property posting
 
 on:
-  schedule:
-    - cron: '30 4 * * *'
-    - cron: '30 8 * * *'
-    - cron: '30 12 * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/siddhi-realty-auto-post.yml'
 
 permissions:
   contents: read
@@ -23,16 +15,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Invoke Siddhi Realty scheduler
+      - name: Invoke Siddhi Realty scheduler manually
         env:
           SCHEDULER_URL: https://loquacious-syrniki-bb8f05.netlify.app/.netlify/functions/marketing-scheduler
-          TRIGGERED_BY: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          echo "Trigger source: $TRIGGERED_BY"
-          echo "Calling Siddhi Realty scheduler endpoint..."
-          response=$(curl --fail-with-body --silent --show-error \
-            --max-time 90 \
+          response=$(curl --fail-with-body --silent --show-error --max-time 90 \
             -H "Content-Type: application/json" \
             -H "X-Siddhi-Scheduler: github-actions" \
             -X POST "$SCHEDULER_URL")
