@@ -1,25 +1,259 @@
-// Shared handler for the three independently registered Netlify cron triggers.
-const graph='https://graph.facebook.com/v27.0';
-const SUPABASE_URL=process.env.SUPABASE_URL;
-const SERVICE_KEY=process.env.SUPABASE_SERVICE_ROLE_KEY;
-const headers={apikey:SERVICE_KEY,Authorization:'Bearer '+SERVICE_KEY,'Content-Type':'application/json'};
-const json=(statusCode,body)=>({statusCode,body:JSON.stringify(body)});
-const api=async(path,options={})=>{const r=await fetch(SUPABASE_URL+'/rest/v1/'+path,{...options,headers:{...headers,...options.headers}});const t=await r.text();let d;try{d=t?JSON.parse(t):null}catch{d=t}if(!r.ok)throw new Error('Supabase '+r.status+': '+JSON.stringify(d).slice(0,500));return d};
-const graphPost=async(path,params)=>{const r=await fetch(graph+'/'+path,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(params)});const d=await r.json();if(!r.ok||d.error||!d.id)throw new Error(d.error?.message||'Meta publish failed');return d.id};
-const clean=v=>String(v??'').replace(/[\r\n]+/g,' ').trim().slice(0,180);
-const captionFor=(p)=>{const price=p.deal_type==='sale'?(p.sale_price||p.price||'Price on request'):(p.price||'Rent on request');const area=p.carpet_area?p.carpet_area+' sq.ft.':p.builtup_area?p.builtup_area+' sq.ft.':'';return [clean(p.category)+' '+(p.deal_type==='sale'?'For Sale':'For Rent'),clean(p.building),clean(p.location),area?'Area: '+area:'',p.furnishing?'Furnishing: '+clean(p.furnishing):'','Price: '+clean(price),'Contact Siddhi Realty: +91 90049 20803'].filter(Boolean).join('\n')};
-const photoUrls=p=>{let a=Array.isArray(p.photos)?p.photos:[];return a.map(x=>typeof x==='string'?x:x?.url).filter(x=>typeof x==='string'&&/^https:\/\//i.test(x)).slice(0,10)};
-async function publishFacebook(conn,caption,photos){if(!conn?.page_id||!conn?.page_access_token)throw new Error('Facebook Page is not connected');if(photos.length>1){const attached=[];for(const url of photos){const id=await graphPost(encodeURIComponent(conn.page_id)+'/photos',{url,published:'false',access_token:conn.page_access_token});attached.push(id)}const params={access_token:conn.page_access_token,message:caption};attached.forEach((id,i)=>params['attached_media['+i+']']=JSON.stringify({media_fbid:id}));return await graphPost(encodeURIComponent(conn.page_id)+'/feed',params)}return await graphPost(encodeURIComponent(conn.page_id)+'/photos',{url:photos[0],caption,published:'true',access_token:conn.page_access_token})}
-async function publishInstagram(conn,caption,photos){if(!conn?.page_id||!conn?.page_access_token)throw new Error('Facebook Page connection missing for Instagram');const pr=await fetch(graph+'/'+encodeURIComponent(conn.page_id)+'?fields=instagram_business_account{id,username}&access_token='+encodeURIComponent(conn.page_access_token));const pd=await pr.json(),ig=pd.instagram_business_account;if(!pr.ok||pd.error||!ig?.id)throw new Error('Instagram Professional account is not linked to the connected Page');const full=caption;let creation;if(photos.length>1){const children=[];for(const url of photos){const id=await graphPost(encodeURIComponent(ig.id)+'/media',{image_url:url,is_carousel_item:'true',access_token:conn.page_access_token});children.push(id)}creation=await graphPost(encodeURIComponent(ig.id)+'/media',{media_type:'CAROUSEL',children:children.join(','),caption:full,access_token:conn.page_access_token})}else creation=await graphPost(encodeURIComponent(ig.id)+'/media',{image_url:photos[0],caption:full,access_token:conn.page_access_token});return await graphPost(encodeURIComponent(ig.id)+'/media_publish',{creation_id:creation,access_token:conn.page_access_token})}
-exports.handler=async()=>{if(!SUPABASE_URL||!SERVICE_KEY)return json(500,{error:'Missing Supabase server environment variables'});const now=new Date(),local=new Date(now.getTime()+330*60000),date=local.toISOString().slice(0,10),time=local.toISOString().slice(11,16);try{const schedules=await api('marketing_schedules?enabled=eq.true&select=owner_user_id,timezone,posting_times,platforms');let processed=0,skipped=0,errors=[];for(const s of schedules||[]){if(s.timezone!=='Asia/Kolkata'||!(s.posting_times||[]).includes(time))continue;const platforms=(s.platforms||[]).filter(x=>['facebook','instagram'].includes(x));if(!platforms.length)continue;
-const prior=await api('marketing_post_runs?owner_user_id=eq.'+s.owner_user_id+'&slot_date=eq.'+date+'&slot_time=eq.'+time+'&select=id,platform,status,property_id');const done=new Set((prior||[]).filter(x=>x.status==='published').map(x=>x.platform));const todo=platforms.filter(x=>!done.has(x));if(!todo.length){skipped++;continue}
-const rows=await api('properties?listing_source=eq.owner&listing_status=eq.available&select=id,category,building,location,price,sale_price,deal_type,carpet_area,builtup_area,furnishing,photos&limit=500');const eligible=(rows||[]).map(p=>({...p,_photos:photoUrls(p)})).filter(p=>p._photos.length);if(!eligible.length){errors.push({owner:s.owner_user_id,error:'No available owner property with a public HTTPS photo'});continue}
-const history=await api('marketing_post_runs?owner_user_id=eq.'+s.owner_user_id+'&status=eq.published&select=property_id,created_at&order=created_at.desc&limit=500');const last=new Map();for(const h of history||[])if(h.property_id&&!last.has(h.property_id))last.set(h.property_id,new Date(h.created_at).getTime());eligible.sort((a,b)=>(last.get(a.id)||0)-(last.get(b.id)||0));const p=eligible[0],photos=p._photos,caption=captionFor(p);
-for(const platform of todo){let run;try{const existing=(prior||[]).find(x=>x.platform===platform);if(existing&&existing.status!=='failed')continue;if(existing?.status==='failed'){run=existing;await api('marketing_post_runs?id=eq.'+run.id,{method:'PATCH',body:JSON.stringify({property_id:p.id,status:'queued',error:null,updated_at:new Date().toISOString()})})}else{const inserted=await api('marketing_post_runs',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({owner_user_id:s.owner_user_id,property_id:p.id,slot_date:date,slot_time:time,platform,status:'queued'})});run=inserted?.[0]}let external;if(platform==='facebook'){const c=await api('meta_connections?owner_user_id=eq.'+s.owner_user_id+'&provider=eq.facebook&select=page_id,page_name,page_access_token&limit=1');external=await publishFacebook(c?.[0],caption,photos)}else{const c=await api('meta_connections?owner_user_id=eq.'+s.owner_user_id+'&provider=eq.facebook&select=page_id,page_access_token,granted_scopes&limit=1');const scopes=String(c?.[0]?.granted_scopes||'').split(',');if(!scopes.includes('instagram_basic')||!scopes.includes('instagram_content_publish'))throw new Error('Instagram permissions missing; reconnect Facebook with Instagram permissions');external=await publishInstagram(c?.[0],caption,photos)}
-await api('marketing_post_runs?id=eq.'+run.id,{method:'PATCH',body:JSON.stringify({status:'published',external_post_id:external,updated_at:new Date().toISOString()})});processed++}catch(e){errors.push({platform,property_id:p.id,error:e.message});if(run?.id)try{await api('marketing_post_runs?id=eq.'+run.id,{method:'PATCH',body:JSON.stringify({status:'failed',error:e.message.slice(0,1000),updated_at:new Date().toISOString()})})}catch(_){}}}
-}return json(200,{success:true,date,time,processed,skipped,errors})}catch(e){console.error('[marketing-scheduler]',e);return json(500,{error:e.message})}};
+// Scheduled owner-property publisher for Siddhi Realty.
+// Netlify invokes this function every five minutes around the three IST posting windows.
+// A durable run row makes retries idempotent per owner/date/slot/platform/post_index.
+const GRAPH = 'https://graph.facebook.com/v27.0';
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const json = (statusCode, body) => ({ statusCode, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(body) });
+const dbHeaders = { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Content-Type': 'application/json' };
 
+async function db(path, options = {}) {
+  if (!SUPABASE_URL || !SERVICE_KEY) throw new Error('Netlify needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
+  const response = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
+    ...options,
+    headers: { ...dbHeaders, ...(options.headers || {}) }
+  });
+  const raw = await response.text();
+  let data;
+  try { data = raw ? JSON.parse(raw) : null; } catch (_) { data = raw; }
+  if (!response.ok) throw new Error('Supabase HTTP ' + response.status + ': ' + JSON.stringify(data).slice(0, 500));
+  return data;
+}
 
-// Netlify Scheduled Function: runs at 10:00 AM, 2:00 PM and 6:00 PM India time (UTC cron).
-// Netlify evaluates cron schedules in UTC; India is UTC+05:30.
-exports.config = { schedule: '30 4,8,12 * * *' };
+const clean = (value, max = 140) => String(value ?? '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+const photosFor = (property) => (Array.isArray(property.photos) ? property.photos : [])
+  .map(item => typeof item === 'string' ? item : item?.url || item?.publicUrl || '')
+  .filter(url => typeof url === 'string' && /^https:\/\//i.test(url) && url.length < 4000)
+  .slice(0, 10);
+
+function captionFor(property) {
+  const price = property.deal_type === 'sale'
+    ? (property.sale_price || property.price || 'Price on request')
+    : (property.price || 'Rent on request');
+  const area = property.carpet_area ? property.carpet_area + ' sq.ft.'
+    : property.builtup_area ? property.builtup_area + ' sq.ft.' : '';
+  return [
+    [clean(property.category, 60), property.deal_type === 'sale' ? 'For Sale' : 'For Rent'].filter(Boolean).join(' '),
+    clean(property.building, 100),
+    clean(property.location, 100),
+    area ? 'Area: ' + area : '',
+    property.furnishing ? 'Furnishing: ' + clean(property.furnishing, 60) : '',
+    'Price: ' + clean(price, 80),
+    'Contact Siddhi Realty: +91 90049 20803'
+  ].filter(Boolean).join('\n');
+}
+
+async function graphPost(path, params) {
+  const response = await fetch(GRAPH + '/' + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(params).toString()
+  });
+  const result = await response.json();
+  if (!response.ok || result.error || !result.id) {
+    throw new Error(result.error?.message || 'Meta publishing failed (HTTP ' + response.status + ').');
+  }
+  return String(result.id);
+}
+
+async function publishFacebook(connection, caption, photos) {
+  if (!connection?.page_id || !connection?.page_access_token) throw new Error('Facebook Page connection/token is missing.');
+  if (photos.length > 1) {
+    const attached = [];
+    for (const url of photos) {
+      const photoId = await graphPost(encodeURIComponent(connection.page_id) + '/photos', {
+        url, published: 'false', access_token: connection.page_access_token
+      });
+      attached.push(photoId);
+    }
+    const params = { access_token: connection.page_access_token, message: caption };
+    attached.forEach((id, index) => { params['attached_media[' + index + ']'] = JSON.stringify({ media_fbid: id }); });
+    return graphPost(encodeURIComponent(connection.page_id) + '/feed', params);
+  }
+  return graphPost(encodeURIComponent(connection.page_id) + '/photos', {
+    url: photos[0], caption, published: 'true', access_token: connection.page_access_token
+  });
+}
+
+async function publishInstagram(connection, caption, photos) {
+  if (!connection?.page_id || !connection?.page_access_token) throw new Error('Facebook Page connection/token is missing for Instagram.');
+  const scopes = String(connection.granted_scopes || '').split(',').map(value => value.trim());
+  const missing = ['instagram_basic', 'instagram_content_publish'].filter(scope => !scopes.includes(scope));
+  if (missing.length) throw new Error('Instagram permissions missing: ' + missing.join(', ') + '. Reconnect Facebook and approve these permissions.');
+  const lookup = await fetch(GRAPH + '/' + encodeURIComponent(connection.page_id)
+    + '?fields=instagram_business_account{id,username}&access_token=' + encodeURIComponent(connection.page_access_token));
+  const account = await lookup.json();
+  const instagram = account.instagram_business_account;
+  if (!lookup.ok || account.error || !instagram?.id) {
+    throw new Error('No Instagram Professional account is linked to the connected Facebook Page.');
+  }
+
+  let creationId;
+  if (photos.length > 1) {
+    const children = [];
+    for (const url of photos) {
+      children.push(await graphPost(encodeURIComponent(instagram.id) + '/media', {
+        image_url: url, is_carousel_item: 'true', access_token: connection.page_access_token
+      }));
+    }
+    creationId = await graphPost(encodeURIComponent(instagram.id) + '/media', {
+      media_type: 'CAROUSEL', children: children.join(','), caption,
+      access_token: connection.page_access_token
+    });
+  } else {
+    creationId = await graphPost(encodeURIComponent(instagram.id) + '/media', {
+      image_url: photos[0], caption, access_token: connection.page_access_token
+    });
+  }
+  return graphPost(encodeURIComponent(instagram.id) + '/media_publish', {
+    creation_id: creationId, access_token: connection.page_access_token
+  });
+}
+
+function getCurrentSlot(now) {
+  // Cron runs every five minutes during 09:30-10:25, 13:30-14:25 and 17:30-18:25 IST.
+  const local = new Date(now.getTime() + 330 * 60000);
+  const date = local.toISOString().slice(0, 10);
+  const minuteOfDay = Number(local.toISOString().slice(11, 13)) * 60 + Number(local.toISOString().slice(14, 16));
+  for (const slot of ['10:00', '14:00', '18:00']) {
+    const [hour, minute] = slot.split(':').map(Number);
+    const start = hour * 60 + minute;
+    if (minuteOfDay >= start && minuteOfDay < start + 20) return { date, slot };
+  }
+  return null;
+}
+
+async function writeRun(ownerId, date, slot, platform, index, property, existing) {
+  const now = new Date().toISOString();
+  if (existing) {
+    const age = Date.now() - new Date(existing.updated_at || existing.created_at || 0).getTime();
+    if (existing.status === 'published') return { skip: true };
+    if (existing.status === 'processing' && age < 12 * 60000) return { skip: true };
+    await db('marketing_post_runs?id=eq.' + encodeURIComponent(existing.id), {
+      method: 'PATCH',
+      body: JSON.stringify({
+        property_id: property.id, status: 'processing', post_index: index,
+        post_type: 'property', finance_service: null, caption: captionFor(property),
+        error: null, updated_at: now
+      })
+    });
+    return { id: existing.id };
+  }
+  const inserted = await db('marketing_post_runs', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({
+      owner_user_id: ownerId, property_id: property.id, slot_date: date,
+      slot_time: slot, platform, status: 'processing', post_index: index,
+      post_type: 'property', finance_service: null, caption: captionFor(property),
+      created_at: now, updated_at: now
+    })
+  });
+  if (!inserted?.[0]?.id) throw new Error('Could not create the posting run record.');
+  return { id: inserted[0].id };
+}
+
+async function publishForPlatform(schedule, platform, slotInfo, properties, connection) {
+  const { date, slot } = slotInfo;
+  const counts = { '10:00': 2, '14:00': 2, '18:00': 1 };
+  const starts = { '10:00': 1, '14:00': 3, '18:00': 5 };
+  const count = counts[slot];
+  const startIndex = starts[slot];
+  const allRuns = await db('marketing_post_runs?owner_user_id=eq.' + encodeURIComponent(schedule.owner_user_id)
+    + '&slot_date=eq.' + date + '&platform=eq.' + platform
+    + '&select=id,slot_time,post_index,property_id,status,updated_at,created_at');
+  const dayRuns = allRuns || [];
+  const alreadyPublished = new Set(dayRuns.filter(run => run.status === 'published' && run.property_id).map(run => run.property_id));
+  const usedInThisSlot = new Set();
+  const results = [];
+
+  for (let index = startIndex; index < startIndex + count; index++) {
+    const existing = dayRuns.find(run => run.slot_time === slot && Number(run.post_index) === index);
+    if (existing?.status === 'published') { results.push({ platform, index, skipped: true }); continue; }
+    let property = existing?.property_id ? properties.find(item => item.id === existing.property_id) : null;
+    if (!property) property = properties.find(item => !alreadyPublished.has(item.id) && !usedInThisSlot.has(item.id));
+    if (!property) {
+      results.push({ platform, index, error: 'No additional available owner property with a public photo.' });
+      continue;
+    }
+    usedInThisSlot.add(property.id);
+    let run;
+    try {
+      run = await writeRun(schedule.owner_user_id, date, slot, platform, index, property, existing);
+      if (run.skip) { results.push({ platform, index, skipped: true }); continue; }
+      const caption = captionFor(property);
+      const postId = platform === 'facebook'
+        ? await publishFacebook(connection, caption, property._photos)
+        : await publishInstagram(connection, caption, property._photos);
+      await db('marketing_post_runs?id=eq.' + encodeURIComponent(run.id), {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'published', external_post_id: postId, error: null, updated_at: new Date().toISOString() })
+      });
+      alreadyPublished.add(property.id);
+      results.push({ platform, index, property_id: property.id, status: 'published', post_id: postId });
+    } catch (error) {
+      if (run?.id) {
+        try {
+          await db('marketing_post_runs?id=eq.' + encodeURIComponent(run.id), {
+            method: 'PATCH',
+            body: JSON.stringify({ status: 'failed', error: String(error?.message || error).slice(0, 1000), updated_at: new Date().toISOString() })
+          });
+        } catch (_) {}
+      }
+      results.push({ platform, index, property_id: property.id, error: String(error?.message || error).slice(0, 500) });
+    }
+  }
+  return results;
+}
+
+exports.handler = async () => {
+  const slotInfo = getCurrentSlot(new Date());
+  if (!slotInfo) return json(200, { success: true, skipped: true, reason: 'Outside a configured India posting window.' });
+  if (!SUPABASE_URL || !SERVICE_KEY) return json(500, { error: 'Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in Netlify environment variables.' });
+
+  try {
+    const schedules = await db('marketing_schedules?enabled=eq.true&select=owner_user_id,timezone,posting_times,platforms');
+    const summary = [];
+    for (const schedule of schedules || []) {
+      if (schedule.timezone !== 'Asia/Kolkata' || !(schedule.posting_times || []).includes(slotInfo.slot)) continue;
+      const platforms = (schedule.platforms || []).filter(value => ['facebook', 'instagram'].includes(value));
+      if (!platforms.length) continue;
+
+      // Do not select broker listings or expose owner_name, phone, flat_no, or private details.
+      const rows = await db('properties?listing_source=eq.owner&listing_status=eq.available'
+        + '&select=id,category,building,location,price,sale_price,deal_type,carpet_area,builtup_area,furnishing,photos,created_at'
+        + '&order=created_at.desc&limit=500');
+      const properties = (rows || []).map(property => ({ ...property, _photos: photosFor(property) }))
+        .filter(property => property._photos.length > 0);
+      const history = await db('marketing_post_runs?owner_user_id=eq.' + encodeURIComponent(schedule.owner_user_id)
+        + '&status=eq.published&post_type=eq.property&select=property_id,created_at&order=created_at.desc&limit=1000');
+      const lastPosted = new Map();
+      for (const run of history || []) {
+        if (run.property_id && !lastPosted.has(run.property_id)) lastPosted.set(run.property_id, new Date(run.created_at).getTime());
+      }
+      properties.sort((a, b) => (lastPosted.get(a.id) || 0) - (lastPosted.get(b.id) || 0));
+
+      const connectionRows = await db('meta_connections?owner_user_id=eq.' + encodeURIComponent(schedule.owner_user_id)
+        + '&provider=eq.facebook&select=page_id,page_name,page_access_token,granted_scopes&limit=1');
+      const connection = connectionRows?.[0];
+      if (!connection?.page_id || !connection?.page_access_token) {
+        summary.push({ owner: schedule.owner_user_id, error: 'Facebook Page connection or Page token is missing.' });
+        continue;
+      }
+
+      for (const platform of platforms) {
+        const result = await publishForPlatform(schedule, platform, slotInfo, properties, connection);
+        summary.push({ owner: schedule.owner_user_id, platform, results: result });
+      }
+    }
+    const failed = summary.some(item => item.error || item.results?.some(result => result.error));
+    return json(200, { success: !failed, date: slotInfo.date, slot: slotInfo.slot, property_posts_per_day: 5, slot_distribution: { '10:00': 2, '14:00': 2, '18:00': 1 }, results: summary });
+  } catch (error) {
+    console.error('[marketing-scheduler]', error?.message || 'unknown error');
+    return json(500, { error: String(error?.message || error).slice(0, 1000) });
+  }
+};
+
+// Every five minutes in the three UTC hours that cover the 10 AM, 2 PM and 6 PM IST slots.
+// Repeated invocations retry failed/stale runs; successful run rows prevent duplicate posts.
+exports.config = { schedule: '*/5 4,8,12 * * *' };
