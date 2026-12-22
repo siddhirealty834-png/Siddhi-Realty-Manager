@@ -213,34 +213,61 @@ async function writeRun(ownerId, date, slot, platform, index, property, existing
   return { id: inserted[0].id };
 }
 
-async function publishForPlatform(schedule, platform, slotInfo, properties, connection) {
+async function buildSlotAssignments(schedule, slotInfo, properties) {
   const { date, slot } = slotInfo;
   const counts = { '10:00': 2, '14:00': 2, '18:00': 1 };
   const starts = { '10:00': 1, '14:00': 3, '18:00': 5 };
   const count = counts[slot];
   const startIndex = starts[slot];
-  const allRuns = await db('marketing_post_runs?owner_user_id=eq.' + encodeURIComponent(schedule.owner_user_id)
+  // One shared property plan for the day/slot, regardless of how many platforms are enabled.
+  const runs = await db('marketing_post_runs?owner_user_id=eq.' + encodeURIComponent(schedule.owner_user_id)
+    + '&slot_date=eq.' + date
+    + '&select=id,slot_time,post_index,property_id,status,platform,updated_at,created_at');
+  const slotRuns = (runs || []).filter(run => run.slot_time === slot);
+  const alreadyPublishedToday = new Set((runs || [])
+    .filter(run => run.status === 'published' && run.property_id)
+    .map(run => run.property_id));
+  const assignments = {};
+  const used = new Set();
+
+  for (let index = startIndex; index < startIndex + count; index++) {
+    const existing = slotRuns.find(run => Number(run.post_index) === index && run.property_id);
+    let property = existing ? properties.find(item => item.id === existing.property_id) : null;
+    if (!property) {
+      property = properties.find(item => !alreadyPublishedToday.has(item.id) && !used.has(item.id));
+    }
+    if (property) {
+      assignments[index] = property;
+      used.add(property.id);
+      // Reserve this property for the corresponding slot on every enabled platform.
+      alreadyPublishedToday.add(property.id);
+    }
+  }
+  return { assignments, startIndex, count };
+}
+
+async function publishForPlatform(schedule, platform, slotInfo, assignments, startIndex, count, connection) {
+  const { date, slot } = slotInfo;
+  const dayRuns = await db('marketing_post_runs?owner_user_id=eq.' + encodeURIComponent(schedule.owner_user_id)
     + '&slot_date=eq.' + date + '&platform=eq.' + platform
     + '&select=id,slot_time,post_index,property_id,status,updated_at,created_at');
-  const dayRuns = allRuns || [];
-  const alreadyPublished = new Set(dayRuns.filter(run => run.status === 'published' && run.property_id).map(run => run.property_id));
-  const usedInThisSlot = new Set();
   const results = [];
 
   for (let index = startIndex; index < startIndex + count; index++) {
-    const existing = dayRuns.find(run => run.slot_time === slot && Number(run.post_index) === index);
-    if (existing?.status === 'published') { results.push({ platform, index, skipped: true }); continue; }
-    let property = existing?.property_id ? properties.find(item => item.id === existing.property_id) : null;
-    if (!property) property = properties.find(item => !alreadyPublished.has(item.id) && !usedInThisSlot.has(item.id));
+    const property = assignments[index];
     if (!property) {
       results.push({ platform, index, error: 'No additional available owner property.' });
       continue;
     }
-    usedInThisSlot.add(property.id);
+    const existing = (dayRuns || []).find(run => run.slot_time === slot && Number(run.post_index) === index);
+    if (existing?.status === 'published') {
+      results.push({ platform, index, skipped: true, property_id: property.id });
+      continue;
+    }
     let run;
     try {
       run = await writeRun(schedule.owner_user_id, date, slot, platform, index, property, existing);
-      if (run.skip) { results.push({ platform, index, skipped: true }); continue; }
+      if (run.skip) { results.push({ platform, index, skipped: true, property_id: property.id }); continue; }
       const caption = captionFor(property);
       const publishPhotos = property._photos.length ? property._photos : [await creativePhotoUrl(property)];
       const postId = platform === 'facebook'
@@ -250,7 +277,6 @@ async function publishForPlatform(schedule, platform, slotInfo, properties, conn
         method: 'PATCH',
         body: JSON.stringify({ status: 'published', external_post_id: postId, error: null, updated_at: new Date().toISOString() })
       });
-      alreadyPublished.add(property.id);
       results.push({ platform, index, property_id: property.id, status: 'published', post_id: postId });
     } catch (error) {
       if (run?.id) {
@@ -302,8 +328,12 @@ exports.handler = async () => {
         continue;
       }
 
+      const slotPlan = await buildSlotAssignments(schedule, slotInfo, properties);
       for (const platform of platforms) {
-        const result = await publishForPlatform(schedule, platform, slotInfo, properties, connection);
+        const result = await publishForPlatform(
+          schedule, platform, slotInfo, slotPlan.assignments,
+          slotPlan.startIndex, slotPlan.count, connection
+        );
         summary.push({ owner: schedule.owner_user_id, platform, results: result });
       }
     }
