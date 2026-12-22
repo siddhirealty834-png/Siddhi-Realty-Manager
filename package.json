@@ -1,0 +1,9 @@
+{
+  "name": "siddhi-realty-manager",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Siddhi Realty Manager Netlify functions",
+  "dependencies": {
+    "sharp": "^0.34.3"
+  }
+}
