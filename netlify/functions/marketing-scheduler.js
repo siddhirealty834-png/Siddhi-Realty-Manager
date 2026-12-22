@@ -73,7 +73,10 @@ async function creativePhotoUrl(property) {
     method: 'POST', headers: dbHeaders,
     body: JSON.stringify({ id: bucket, name: bucket, public: true, file_size_limit: 5242880, allowed_mime_types: ['image/png'] })
   });
-  if (!create.ok && create.status !== 409) throw new Error('Could not prepare public creative storage (HTTP ' + create.status + ').');
+  if (!create.ok) {
+    const check = await fetch(SUPABASE_URL + '/storage/v1/bucket/' + encodeURIComponent(bucket), { headers: dbHeaders });
+    if (!check.ok) throw new Error('Could not prepare public creative storage (HTTP ' + create.status + ').');
+  }
   const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
   const upload = await fetch(SUPABASE_URL + '/storage/v1/object/' + encodeURIComponent(bucket) + '/' + encodedPath, {
     method: 'POST', headers: { ...dbHeaders, 'Content-Type': 'image/png', 'x-upsert': 'true' }, body: png
