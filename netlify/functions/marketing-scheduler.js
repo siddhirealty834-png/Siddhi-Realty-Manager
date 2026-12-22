@@ -98,6 +98,7 @@ function captionFor(property) {
     area ? 'Area: ' + area : '',
     property.furnishing ? 'Furnishing: ' + clean(property.furnishing, 60) : '',
     'Price: ' + clean(price, 80),
+    ...(property._photos?.length ? [] : ['Illustrative creative; actual photos available on request']),
     'Contact Siddhi Realty: +91 90049 20803'
   ].filter(Boolean).join('\n');
 }
