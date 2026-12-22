@@ -26,6 +26,62 @@ const photosFor = (property) => (Array.isArray(property.photos) ? property.photo
   .filter(url => typeof url === 'string' && /^https:\/\//i.test(url) && url.length < 4000)
   .slice(0, 10);
 
+
+function escapeXml(value) {
+  return clean(value, 100).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[char]));
+}
+
+function creativeSvg(property) {
+  const category = escapeXml(property.category || 'Property');
+  const building = escapeXml(property.building || 'Available Property');
+  const location = escapeXml(property.location || 'Location on request');
+  const priceValue = property.deal_type === 'sale' ? (property.sale_price || property.price || 'Price on request') : (property.price || 'Rent on request');
+  const price = escapeXml(priceValue);
+  const area = property.carpet_area || property.builtup_area ? escapeXml((property.carpet_area || property.builtup_area) + ' sq.ft.') : '';
+  const furnishing = escapeXml(property.furnishing || '');
+  // A branded information poster, not a fabricated photograph of the actual flat.
+  return [
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">',
+    '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101b36"/><stop offset="1" stop-color="#263f69"/></linearGradient><linearGradient id="gold"><stop offset="0" stop-color="#d5ad62"/><stop offset="1" stop-color="#f3d99a"/></linearGradient></defs>',
+    '<rect width="1080" height="1350" fill="#f4f1e9"/><rect width="1080" height="800" fill="url(#bg)"/>',
+    '<circle cx="875" cy="270" r="220" fill="#fff" opacity=".045"/><path d="M0 710 L1080 570 L1080 800 L0 800Z" fill="#d2a85d" opacity=".16"/>',
+    '<text x="76" y="105" fill="#f0d69d" font-family="Arial,sans-serif" font-size="35" font-weight="700" letter-spacing="4">SIDDHI REALTY</text>',
+    '<text x="76" y="240" fill="#fff" font-family="Arial,sans-serif" font-size="64" font-weight="700">' + category + '</text>',
+    '<text x="76" y="325" fill="#f0d69d" font-family="Arial,sans-serif" font-size="40" font-weight="700">' + (property.deal_type === 'sale' ? 'AVAILABLE FOR SALE' : 'AVAILABLE FOR RENT') + '</text>',
+    '<rect x="76" y="390" width="928" height="2" fill="url(#gold)"/>',
+    '<text x="76" y="500" fill="#fff" font-family="Arial,sans-serif" font-size="52" font-weight="700">' + building + '</text>',
+    '<text x="76" y="570" fill="#e8edf5" font-family="Arial,sans-serif" font-size="38">' + location + '</text>',
+    '<rect x="76" y="670" width="928" height="170" rx="24" fill="#fff" opacity=".10"/>',
+    '<text x="112" y="735" fill="#f0d69d" font-family="Arial,sans-serif" font-size="28" letter-spacing="3">PRICE</text>',
+    '<text x="112" y="800" fill="#fff" font-family="Arial,sans-serif" font-size="54" font-weight="700">' + price + '</text>',
+    '<text x="76" y="940" fill="#17233d" font-family="Arial,sans-serif" font-size="34" font-weight="700">' + (area ? 'AREA  ' + area : '') + '</text>',
+    '<text x="76" y="1005" fill="#17233d" font-family="Arial,sans-serif" font-size="32">' + (furnishing ? 'Furnishing: ' + furnishing : '') + '</text>',
+    '<rect x="76" y="1080" width="928" height="4" fill="#d2a85d"/>',
+    '<text x="76" y="1155" fill="#17233d" font-family="Arial,sans-serif" font-size="38" font-weight="700">Contact Siddhi Realty</text>',
+    '<text x="76" y="1215" fill="#17233d" font-family="Arial,sans-serif" font-size="38">+91 90049 20803</text>',
+    '<text x="76" y="1290" fill="#596273" font-family="Arial,sans-serif" font-size="23">Illustrative property creative - Actual photos on request</text></svg>'
+  ].join('');
+}
+
+async function creativePhotoUrl(property) {
+  const sharp = require('sharp');
+  const bucket = process.env.PROPERTY_CREATIVE_BUCKET || 'property-creatives';
+  const safeId = String(property.id).replace(/[^a-zA-Z0-9_-]/g, '_');
+  const objectPath = 'owner-properties/' + safeId + '.png';
+  const png = await sharp(Buffer.from(creativeSvg(property))).png().toBuffer();
+  const create = await fetch(SUPABASE_URL + '/storage/v1/bucket', {
+    method: 'POST', headers: dbHeaders,
+    body: JSON.stringify({ id: bucket, name: bucket, public: true, file_size_limit: 5242880, allowed_mime_types: ['image/png'] })
+  });
+  if (!create.ok && create.status !== 409) throw new Error('Could not prepare public creative storage (HTTP ' + create.status + ').');
+  const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
+  const upload = await fetch(SUPABASE_URL + '/storage/v1/object/' + encodeURIComponent(bucket) + '/' + encodedPath, {
+    method: 'POST', headers: { ...dbHeaders, 'Content-Type': 'image/png', 'x-upsert': 'true' }, body: png
+  });
+  if (!upload.ok) throw new Error('Could not upload generated property creative (HTTP ' + upload.status + ').');
+  return SUPABASE_URL + '/storage/v1/object/public/' + encodeURIComponent(bucket) + '/' + encodedPath;
+}
+
 function captionFor(property) {
   const price = property.deal_type === 'sale'
     ? (property.sale_price || property.price || 'Price on request')
@@ -173,7 +229,7 @@ async function publishForPlatform(schedule, platform, slotInfo, properties, conn
     let property = existing?.property_id ? properties.find(item => item.id === existing.property_id) : null;
     if (!property) property = properties.find(item => !alreadyPublished.has(item.id) && !usedInThisSlot.has(item.id));
     if (!property) {
-      results.push({ platform, index, error: 'No additional available owner property with a public photo.' });
+      results.push({ platform, index, error: 'No additional available owner property.' });
       continue;
     }
     usedInThisSlot.add(property.id);
@@ -182,9 +238,10 @@ async function publishForPlatform(schedule, platform, slotInfo, properties, conn
       run = await writeRun(schedule.owner_user_id, date, slot, platform, index, property, existing);
       if (run.skip) { results.push({ platform, index, skipped: true }); continue; }
       const caption = captionFor(property);
+      const publishPhotos = property._photos.length ? property._photos : [await creativePhotoUrl(property)];
       const postId = platform === 'facebook'
-        ? await publishFacebook(connection, caption, property._photos)
-        : await publishInstagram(connection, caption, property._photos);
+        ? await publishFacebook(connection, caption, publishPhotos)
+        : await publishInstagram(connection, caption, publishPhotos);
       await db('marketing_post_runs?id=eq.' + encodeURIComponent(run.id), {
         method: 'PATCH',
         body: JSON.stringify({ status: 'published', external_post_id: postId, error: null, updated_at: new Date().toISOString() })
@@ -223,8 +280,8 @@ exports.handler = async () => {
       const rows = await db('properties?listing_source=eq.owner&listing_status=eq.available'
         + '&select=id,category,building,location,price,sale_price,deal_type,carpet_area,builtup_area,furnishing,photos,created_at'
         + '&order=created_at.desc&limit=500');
-      const properties = (rows || []).map(property => ({ ...property, _photos: photosFor(property) }))
-        .filter(property => property._photos.length > 0);
+      // Keep properties with or without photos. Missing-photo properties get a branded PNG creative at publish time.
+      const properties = (rows || []).map(property => ({ ...property, _photos: photosFor(property) }));
       const history = await db('marketing_post_runs?owner_user_id=eq.' + encodeURIComponent(schedule.owner_user_id)
         + '&status=eq.published&post_type=eq.property&select=property_id,created_at&order=created_at.desc&limit=1000');
       const lastPosted = new Map();
