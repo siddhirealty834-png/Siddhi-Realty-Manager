@@ -1,0 +1,14 @@
+{
+  "id": "/staff-app.html",
+  "name": "Siddhi Realty Staff App",
+  "short_name": "Siddhi Staff",
+  "description": "Siddhi Realty staff property and client work app",
+  "start_url": "/staff-app.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#071c36",
+  "theme_color": "#071c36",
+  "icons": [
+    {"src": "/staff-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}
