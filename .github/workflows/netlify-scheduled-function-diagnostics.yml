@@ -58,4 +58,4 @@ jobs:
 
           echo "=== SCHEDULER SOURCE CONFIG (repository) ==="
           echo "Expected function: marketing-scheduler"
-          echo "Expected schedule: 30 4,8,12 * * * UTC (10:00, 14:00, 18:00 Asia/Kolkata)"
+          echo "Expected schedule: */5 * * * * UTC (every five minutes; processes due 10:00, 14:00, 18:00 Asia/Kolkata slots with catch-up)"
