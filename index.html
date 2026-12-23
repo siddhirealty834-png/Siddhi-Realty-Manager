@@ -613,25 +613,30 @@ async function loadDailyWork(){
  if(!admin)return;
  const date=$m('daily-work-date').value||dailyToday();
  $m('daily-work-summary').innerHTML='<div class="crm-kpi"><small>Loading report…</small></div>';
- $m('daily-work-table').textContent='Loading staff activity…';
+ $m('daily-work-table').textContent='Loading detailed staff activity…';
  const [clients,visits,properties,followups]=await Promise.all([
-  db.from('siddhi_clients').select('id,created_by,created_at'),
-  db.from('staff_site_visits').select('id,staff_email,visit_date,created_at'),
-  db.from('staff_property_submissions').select('id,staff_email,created_at'),
-  db.from('siddhi_client_followups').select('id,staff_email,follow_up_date,created_at')
+  db.from('siddhi_clients').select('id,client_name,created_by,created_at'),
+  db.from('staff_site_visits').select('id,staff_email,visit_type,client_name,property_name,location,visit_date,created_at'),
+  db.from('staff_property_submissions').select('id,staff_email,category,building,location,approval_status,created_at'),
+  db.from('siddhi_client_followups').select('id,client_id,staff_email,follow_up_date,outcome,notes,created_at')
  ]);
  const error=clients.error||visits.error||properties.error||followups.error;
- if(error){$m('daily-work-table').textContent='Report error: '+error.message;return;}
- const buckets={};
- const add=(email,key)=>{const name=(email||'Unknown').toLowerCase();buckets[name]??={email:name,clients:0,visits:0,properties:0,followups:0};buckets[name][key]++;};
- (clients.data||[]).filter(x=>x.created_at&&new Date(x.created_at).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})===date).forEach(x=>add(x.created_by,'clients'));
- (visits.data||[]).filter(x=>(x.visit_date||'').slice(0,10)===date).forEach(x=>add(x.staff_email,'visits'));
- (properties.data||[]).filter(x=>x.created_at&&new Date(x.created_at).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})===date).forEach(x=>add(x.staff_email,'properties'));
- (followups.data||[]).filter(x=>(x.follow_up_date||'').slice(0,10)===date).forEach(x=>add(x.staff_email,'followups'));
+ if(error){$m('daily-work-summary').innerHTML='';$m('daily-work-table').textContent='Report error: '+error.message;return;}
+ const clientMap=new Map((clients.data||[]).map(c=>[String(c.id),c.client_name||'Client']));
+ const buckets={},activity=[];
+ const staffKey=email=>{const raw=String(email||'').trim().toLowerCase();return !raw||raw==='admin'?'Admin':raw;};
+ const add=(email,key,detail,stamp)=>{const name=staffKey(email);buckets[name]??={email:name,clients:0,visits:0,properties:0,followups:0};buckets[name][key]++;activity.push({staff:name,type:key==='clients'?'Client Added':key==='visits'?'Site Visit':key==='properties'?'Property Submitted':'Follow-up',detail:detail||'',stamp:stamp||''});};
+ const dayOf=stamp=>stamp?new Date(stamp).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}):'';
+ (clients.data||[]).filter(x=>dayOf(x.created_at)===date).forEach(x=>add(x.created_by,'clients',x.client_name||'New client',x.created_at));
+ (visits.data||[]).filter(x=>(x.visit_date||dayOf(x.created_at))===date).forEach(x=>add(x.staff_email,'visits',[x.client_name||'Client',x.property_name||'Property',x.location].filter(Boolean).join(' · '),x.created_at));
+ (properties.data||[]).filter(x=>dayOf(x.created_at)===date).forEach(x=>add(x.staff_email,'properties',[x.category,x.building,x.location,x.approval_status].filter(Boolean).join(' · '),x.created_at));
+ (followups.data||[]).filter(x=>dayOf(x.created_at)===date).forEach(x=>add(x.staff_email,'followups',[clientMap.get(String(x.client_id))||'Client',x.outcome,x.notes].filter(Boolean).join(' · '),x.created_at));
  const list=Object.values(buckets).sort((a,b)=>a.email.localeCompare(b.email));
  const totals=list.reduce((a,x)=>({clients:a.clients+x.clients,visits:a.visits+x.visits,properties:a.properties+x.properties,followups:a.followups+x.followups}),{clients:0,visits:0,properties:0,followups:0});
  $m('daily-work-summary').innerHTML=[['Clients Added',totals.clients],['Site Visits',totals.visits],['Properties Submitted',totals.properties],['Follow-ups',totals.followups]].map(([k,v])=>'<div class="crm-kpi"><small>'+k+'</small><b>'+v+'</b></div>').join('');
- $m('daily-work-table').innerHTML='<div class="module-list"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Staff / Admin Email</th><th>Clients</th><th>Visits</th><th>Properties</th><th>Follow-ups</th><th>Total</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+escM(x.email)+'</td><td>'+x.clients+'</td><td>'+x.visits+'</td><td>'+x.properties+'</td><td>'+x.followups+'</td><td><b>'+(x.clients+x.visits+x.properties+x.followups)+'</b></td></tr>').join('')+'</tbody></table></div>'+(list.length?'':'<p class="muted">इस तारीख पर कोई activity दर्ज नहीं है।</p>');
+ const staffTable='<div class="module-list"><h3>Staff-wise Summary</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Staff / Admin</th><th>Clients</th><th>Visits</th><th>Properties</th><th>Follow-ups</th><th>Total</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+escM(x.email)+'</td><td>'+x.clients+'</td><td>'+x.visits+'</td><td>'+x.properties+'</td><td>'+x.followups+'</td><td><b>'+(x.clients+x.visits+x.properties+x.followups)+'</b></td></tr>').join('')+'</tbody></table></div></div>';
+ const timeline='<div class="module-list"><h3>Detailed Activity — '+escM(date)+'</h3>'+(activity.sort((a,b)=>String(b.stamp).localeCompare(String(a.stamp))).map(a=>'<article class="crm-client"><div class="crm-client-name">'+escM(a.type)+' · '+escM(a.staff)+'</div><div class="crm-client-meta">'+escM(a.detail)+'</div><div class="crm-client-meta">'+(a.stamp?new Date(a.stamp).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Time not recorded')+'</div></article>').join('')||'<p class="muted">इस तारीख पर कोई activity दर्ज नहीं है।</p>')+'</div>';
+ $m('daily-work-table').innerHTML=staffTable+timeline;
 }
 document.querySelectorAll('[data-main-nav]').forEach(b=>{b.addEventListener('click',()=>{const v=b.dataset.mainNav;if(v==='marketing'){location.href='/marketing-center.html';return;}if(v==='properties'){moduleNav('properties');return;}moduleNav(v);});});
 document.querySelectorAll('[data-dash-side]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-dash-side]').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');const v=b.dataset.dashSide;if(v==='overview')moduleNav('dash');else if(v==='properties'||v==='manage')moduleNav('properties');else if(v==='clients'||v==='activities')moduleNav('clients');else if(v==='reports')moduleNav('backup');else if(v==='add')$('add-property').click();else moduleMsg('Settings are managed through the existing account and site configuration.');}));document.querySelectorAll('[data-dash-jump]').forEach(b=>b.addEventListener('click',()=>moduleNav(b.dataset.dashJump==='followups'?'clients':b.dataset.dashJump)));
