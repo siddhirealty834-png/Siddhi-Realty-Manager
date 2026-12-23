@@ -170,17 +170,17 @@ async function publishInstagram(connection, caption, photos) {
   });
 }
 
-function getCurrentSlot(now) {
-  // Cron runs every five minutes during 09:30-10:25, 13:30-14:25 and 17:30-18:25 IST.
+function getDueSlots(now) {
+  // Work in India time and allow delayed scheduler invocations to catch up.
   const local = new Date(now.getTime() + 330 * 60000);
   const date = local.toISOString().slice(0, 10);
   const minuteOfDay = Number(local.toISOString().slice(11, 13)) * 60 + Number(local.toISOString().slice(14, 16));
-  for (const slot of ['10:00', '14:00', '18:00']) {
-    const [hour, minute] = slot.split(':').map(Number);
-    const start = hour * 60 + minute;
-    if (minuteOfDay >= start && minuteOfDay < start + 20) return { date, slot };
-  }
-  return null;
+  return ['10:00', '14:00', '18:00']
+    .filter(slot => {
+      const [hour, minute] = slot.split(':').map(Number);
+      return minuteOfDay >= hour * 60 + minute;
+    })
+    .map(slot => ({ date, slot }));
 }
 
 async function writeRun(ownerId, date, slot, platform, index, property, existing) {
@@ -294,17 +294,39 @@ async function publishForPlatform(schedule, platform, slotInfo, assignments, sta
 }
 
 exports.handler = async () => {
-  const slotInfo = getCurrentSlot(new Date());
-  if (!slotInfo) return json(200, { success: true, skipped: true, reason: 'Outside a configured India posting window.' });
+  const dueSlots = getDueSlots(new Date());
+  if (!dueSlots.length) return json(200, { success: true, skipped: true, reason: 'No India posting slot is due yet.' });
   if (!SUPABASE_URL || !SERVICE_KEY) return json(500, { error: 'Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in Netlify environment variables.' });
 
   try {
     const schedules = await db('marketing_schedules?enabled=eq.true&select=owner_user_id,timezone,posting_times,platforms');
     const summary = [];
     for (const schedule of schedules || []) {
-      if (schedule.timezone !== 'Asia/Kolkata' || !(schedule.posting_times || []).includes(slotInfo.slot)) continue;
+      if (schedule.timezone !== 'Asia/Kolkata') continue;
       const platforms = (schedule.platforms || []).filter(value => ['facebook', 'instagram'].includes(value));
       if (!platforms.length) continue;
+      // Process the oldest due but incomplete slot. This lets a delayed invocation catch up
+      // without posting all missed slots at once; the next five-minute invocation advances.
+      const slotInfo = await (async () => {
+        for (const candidate of dueSlots) {
+          if (!(schedule.posting_times || []).includes(candidate.slot)) continue;
+          const counts = { '10:00': 2, '14:00': 2, '18:00': 1 };
+          const startIndexes = { '10:00': 1, '14:00': 3, '18:00': 5 };
+          const rows = await db('marketing_post_runs?owner_user_id=eq.' + encodeURIComponent(schedule.owner_user_id)
+            + '&slot_date=eq.' + candidate.date
+            + '&select=slot_time,platform,status,post_index');
+          const complete = platforms.every(platform => {
+            for (let index = startIndexes[candidate.slot]; index < startIndexes[candidate.slot] + counts[candidate.slot]; index++) {
+              if (!(rows || []).some(row => row.slot_time === candidate.slot && row.platform === platform
+                && Number(row.post_index) === index && row.status === 'published')) return false;
+            }
+            return true;
+          });
+          if (!complete) return candidate;
+        }
+        return null;
+      })();
+      if (!slotInfo) continue;
 
       // Do not select broker listings or expose owner_name, phone, flat_no, or private details.
       const rows = await db('properties?listing_source=eq.owner&listing_status=eq.available'
@@ -347,4 +369,4 @@ exports.handler = async () => {
 
 // Every five minutes in the three UTC hours that cover the 10 AM, 2 PM and 6 PM IST slots.
 // Repeated invocations retry failed/stale runs; successful run rows prevent duplicate posts.
-exports.config = { schedule: '*/5 4,8,12 * * *' };
+exports.config = { schedule: '*/5 * * * *' };
