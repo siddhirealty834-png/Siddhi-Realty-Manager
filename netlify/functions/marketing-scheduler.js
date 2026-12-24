@@ -346,7 +346,7 @@ exports.handler = async () => {
         + '&provider=eq.facebook&select=page_id,page_name,page_access_token,granted_scopes&limit=1');
       const connection = connectionRows?.[0];
       if (!connection?.page_id || !connection?.page_access_token) {
-        summary.push({ owner: schedule.owner_user_id, error: 'Facebook Page connection or Page token is missing.' });
+        summary.push({ owner: schedule.owner_user_id, date: slotInfo.date, slot: slotInfo.slot, error: 'Facebook Page connection or Page token is missing.' });
         continue;
       }
 
@@ -356,11 +356,11 @@ exports.handler = async () => {
           schedule, platform, slotInfo, slotPlan.assignments,
           slotPlan.startIndex, slotPlan.count, connection
         );
-        summary.push({ owner: schedule.owner_user_id, platform, results: result });
+        summary.push({ owner: schedule.owner_user_id, date: slotInfo.date, slot: slotInfo.slot, platform, results: result });
       }
     }
     const failed = summary.some(item => item.error || item.results?.some(result => result.error));
-    return json(200, { success: !failed, date: slotInfo.date, slot: slotInfo.slot, property_posts_per_day: 5, slot_distribution: { '10:00': 2, '14:00': 2, '18:00': 1 }, results: summary });
+    return json(200, { success: !failed, processed_slots: [...new Set(summary.filter(item => item.date && item.slot).map(item => item.date + ' ' + item.slot))], property_posts_per_day: 5, slot_distribution: { '10:00': 2, '14:00': 2, '18:00': 1 }, results: summary });
   } catch (error) {
     console.error('[marketing-scheduler]', error?.message || 'unknown error');
     return json(500, { error: String(error?.message || error).slice(0, 1000) });
