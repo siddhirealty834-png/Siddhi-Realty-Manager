@@ -422,6 +422,53 @@ body.team-mode:not(.mode-dash) main>section.panel:first-child,body.team-mode:not
 #property-form #form-message{margin-top:10px;font-weight:650}
 @media(max-width:600px){#property-form{padding:13px;border-radius:14px}#property-form .grid{grid-template-columns:1fr;gap:11px}#property-form .formsection{margin:17px 0 10px;padding:10px 12px}#property-form .toolbar{display:grid;grid-template-columns:1fr 1fr}#property-form .toolbar .btn{padding:10px 8px}}
 
+
+/* Siddhi Realty unified premium workspace theme — applies across all modules */
+:root{--sr-navy:#102b4c;--sr-navy-2:#183b62;--sr-gold:#bd9146;--sr-gold-soft:#f4ead7;--sr-ink:#1d2d42;--sr-muted:#718096;--sr-line:#e1e8f0;--sr-canvas:#f3f6fa;--sr-card:#fff;--sr-shadow:0 10px 28px rgba(18,43,76,.075)}
+html{background:var(--sr-canvas)}
+body{background:linear-gradient(180deg,#f7f9fc 0,#f1f5f9 100%);color:var(--sr-ink);font-family:Inter,"Segoe UI",Arial,sans-serif}
+.sr-header{background:linear-gradient(105deg,#0c2340 0%,#173b62 70%,#214a70 100%);box-shadow:0 5px 22px rgba(10,31,55,.2);border-bottom:3px solid var(--sr-gold)}
+.sr-brand h1{color:#fff;letter-spacing:.01em}.sr-brand .sub{color:#d7e0ea;letter-spacing:.18em}
+.sr-logo{background:linear-gradient(145deg,#e0bd78,#b78a3d);color:#102b4c;box-shadow:0 4px 12px #0003;border:1px solid #f1dba9}
+.sr-topnav{gap:7px}.sr-topnav button{border:1px solid #ffffff26!important;background:#ffffff0d!important;color:#eaf0f7!important;border-radius:9px!important;padding:9px 13px!important;font-weight:650;transition:.18s}
+.sr-topnav button:hover,.sr-topnav button.active{background:linear-gradient(135deg,#d7b46e,#bd9146)!important;color:#102b4c!important;border-color:#f0d69f!important;box-shadow:0 3px 10px #0002}
+.sr-head-actions .language{border:1px solid #ffffff55;border-radius:9px;background:#fff;color:#183653;padding:9px}
+.sr-login{background:linear-gradient(135deg,#dfbd7b,#bd9146)!important;color:#102b4c!important;border:0!important;font-weight:800}
+.sr-auth-note{border:1px solid #e0e7ef;border-radius:0 0 12px 12px;background:#fff;box-shadow:0 4px 14px #173b6209}
+main{max-width:1440px;margin:0 auto;padding:18px clamp(12px,2vw,26px) 36px}
+.search-hero{border:1px solid #233f62;border-radius:19px;background:radial-gradient(circle at 90% 10%,#244d73 0,transparent 34%),linear-gradient(125deg,#0c2340,#183b62 68%,#102b4c);box-shadow:0 14px 32px rgba(12,35,64,.18);padding:clamp(18px,3vw,30px)}
+.search-heading{color:#e2c17d;font-size:clamp(21px,3vw,29px);font-weight:850;letter-spacing:-.02em}
+.search-tabs{gap:8px}.search-tab{border:1px solid #ffffff2e!important;border-radius:9px 9px 5px 5px!important;background:#ffffff0c!important;color:#e7edf5!important;font-weight:750;padding:10px 16px!important}
+.search-tab.active,.search-tab:hover{background:linear-gradient(135deg,#e0bd78,#bd9146)!important;color:#102b4c!important;border-color:#f2d9a5!important}
+.hero-search-row{border:2px solid #e8d3a8;border-radius:12px;background:#fff;box-shadow:0 4px 15px #0002}
+.hero-search-row input{border:0!important;background:transparent!important;box-shadow:none!important}
+.hero-search-button,.btn:not(.alt){background:linear-gradient(135deg,#d9b56e,#b98b40)!important;color:#102b4c!important;border:1px solid #c69b51!important;font-weight:800;box-shadow:0 4px 11px rgba(119,83,25,.13)}
+.btn.alt{background:#edf2f7!important;color:#29415d!important;border:1px solid #d6e0ea!important}
+button,.btn,select,input,textarea{font-family:inherit}
+button,.btn{border-radius:9px;transition:filter .15s,transform .15s,box-shadow .15s}
+button:hover,.btn:hover{filter:brightness(1.025);box-shadow:0 4px 12px rgba(16,43,76,.12)}
+.panel,.module-panel,.property-card,.client-card,.project-card,.stat-card,.dashboard-card,.report-card,.visit-card{background:var(--sr-card);border:1px solid var(--sr-line);border-radius:15px;box-shadow:var(--sr-shadow)}
+.panel{padding:clamp(13px,2vw,21px);margin:14px 0}
+.module-panel>h3,.panel>h3,.panel>h2{color:var(--sr-navy);font-weight:850;letter-spacing:-.015em}
+.module-panel>h3:after,.panel>h3:after{content:"";display:block;width:46px;height:3px;margin-top:8px;border-radius:3px;background:linear-gradient(90deg,var(--sr-gold),#ead7ad)}
+input:not([type=checkbox]):not([type=radio]),select,textarea{border:1px solid #d7e0ea!important;border-radius:9px!important;background:#fff!important;color:#20344c!important;padding:10px 12px}
+input:focus,select:focus,textarea:focus{outline:0!important;border-color:var(--sr-gold)!important;box-shadow:0 0 0 3px #bd914622!important}
+label{color:#43556b;font-weight:650}
+details,summary{border-radius:11px}
+summary{color:var(--sr-navy);font-weight:750}
+table{border-collapse:separate;border-spacing:0;border:1px solid var(--sr-line);border-radius:11px;overflow:hidden;background:#fff}
+th{background:#edf2f7!important;color:#193958!important;font-weight:800}
+td,th{border-color:#e4eaf1!important;padding:10px 12px}
+tr:nth-child(even) td{background:#f9fbfd}
+.badge,.status,.pill{border-radius:999px}
+.small,.muted,.hint{color:var(--sr-muted)}
+hr{border:0;border-top:1px solid #e6ebf2}
+#property-form{border-color:#dce5ef;border-radius:18px;background:linear-gradient(145deg,#fff,#f8fbff);box-shadow:var(--sr-shadow)}
+#project-form{border-color:#dce5ef;border-radius:18px;background:linear-gradient(145deg,#fff,#f8fbff);box-shadow:var(--sr-shadow)}
+#project-form h4,#property-form .formsection{border-left:4px solid var(--sr-gold);background:#f1f5fa;color:var(--sr-navy);border-radius:9px}
+@media(max-width:760px){main{padding:12px 10px 28px}.sr-header .head{gap:9px}.sr-topnav{overflow-x:auto;flex-wrap:nowrap;max-width:100%;padding:4px 0}.sr-topnav button{white-space:nowrap;font-size:12px;padding:8px 10px!important}.sr-head-actions{gap:6px}.panel{padding:13px;margin:11px 0}.search-hero{border-radius:14px;padding:17px 13px}.search-tabs{overflow-x:auto;flex-wrap:nowrap}.search-tab{white-space:nowrap;padding:9px 12px!important}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <script>if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));}</script>
