@@ -32,6 +32,10 @@ function escapeXml(value) {
 }
 
 function creativeSvg(property) {
+  // Embed Noto Sans Devanagari so the server-side SVG rasterizer can render Hindi fields.
+  const fs = require('fs');
+  const devanagariFont = fs.readFileSync(require.resolve('@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff2')).toString('base64');
+
   const category = escapeXml(property.category || 'Property');
   const building = escapeXml(property.building || 'Available Property');
   const location = escapeXml(property.location || 'Location on request');
@@ -42,7 +46,7 @@ function creativeSvg(property) {
   // A branded information poster, not a fabricated photograph of the actual flat.
   return [
     '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">',
-    '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101b36"/><stop offset="1" stop-color="#263f69"/></linearGradient><linearGradient id="gold"><stop offset="0" stop-color="#d5ad62"/><stop offset="1" stop-color="#f3d99a"/></linearGradient></defs>',
+    '<defs><style>@font-face{font-family:PosterDevanagari;src:url(data:font/woff2;base64,' + devanagariFont + ') format("woff2");font-weight:100 900;} text{font-family:PosterDevanagari,Arial,sans-serif;}</style><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101b36"/><stop offset="1" stop-color="#263f69"/></linearGradient><linearGradient id="gold"><stop offset="0" stop-color="#d5ad62"/><stop offset="1" stop-color="#f3d99a"/></linearGradient></defs>',
     '<rect width="1080" height="1350" fill="#f4f1e9"/><rect width="1080" height="800" fill="url(#bg)"/>',
     '<circle cx="875" cy="270" r="220" fill="#fff" opacity=".045"/><path d="M0 710 L1080 570 L1080 800 L0 800Z" fill="#d2a85d" opacity=".16"/>',
     '<text x="76" y="105" fill="#f0d69d" font-family="Arial,sans-serif" font-size="35" font-weight="700" letter-spacing="4">SIDDHI REALTY</text>',
