@@ -396,6 +396,32 @@ body.team-mode:not(.mode-dash) main>section.panel:first-child,body.team-mode:not
 #project-form .btn[type=submit]{width:100%;margin-top:16px;min-height:46px;font-size:15px;background:var(--green)}
 #project-list{margin-top:16px}
 @media(max-width:560px){#project-form{padding:11px;border-radius:12px}#project-form h4{margin-top:15px;padding:10px;font-size:14px}#project-form .module-form{grid-template-columns:1fr}#project-form .module-form .wide{grid-column:auto}}
+
+/* Professional Add Property workspace refresh */
+#property-form{position:relative;overflow:hidden;border:1px solid #dce5ef;border-radius:18px;padding:clamp(14px,2.5vw,24px);background:linear-gradient(145deg,#ffffff 0%,#f8fbff 100%);box-shadow:0 12px 34px rgba(20,43,75,.08)}
+#property-form:before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,#102b50,#c69a45,#e2c47e)}
+#property-form #form-title{display:block;margin:5px 0 6px;color:#102b50;font-size:clamp(20px,3vw,25px);font-weight:800;letter-spacing:-.02em}
+#property-form #form-title:after{content:"Add complete property details and media";display:block;margin-top:5px;color:#748397;font-size:12px;font-weight:500;letter-spacing:0}
+#property-editor{margin-top:18px}
+#property-form .formsection{display:flex;align-items:center;gap:10px;margin:22px 0 13px;padding:11px 14px;border:1px solid #e3e9f1;border-left:4px solid #c49a4b;border-radius:10px;background:#f1f5fa;color:#173553;font-size:14px;font-weight:800;letter-spacing:.01em}
+#property-form .formsection:first-child{margin-top:0}
+#property-form .formsection:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#c49a4b;box-shadow:0 0 0 4px #c49a4b20}
+#property-form .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+#property-form .grid>div{min-width:0;padding:2px 0}
+#property-form label{display:block;margin-bottom:6px;color:#42536a;font-size:12px;font-weight:700}
+#property-form input:not([type=file]),#property-form select,#property-form textarea{width:100%;min-height:43px;padding:10px 12px;border:1px solid #d6dfeb;border-radius:9px;background:#fff;color:#172b45;font:inherit;font-size:14px;box-shadow:0 1px 2px rgba(15,35,60,.03);transition:border-color .16s,box-shadow .16s}
+#property-form textarea{min-height:105px;resize:vertical}
+#property-form input:focus,#property-form select:focus,#property-form textarea:focus{outline:0;border-color:#b88b3d;box-shadow:0 0 0 3px rgba(184,139,61,.14)}
+#property-form input[type=file]{display:block;width:100%;padding:13px;border:1px dashed #b9c7d8;border-radius:11px;background:#f7f9fc;color:#506176;font-size:13px}
+#property-form #photo-preview{margin-top:12px}
+#property-form .small{color:#748397;line-height:1.55}
+#property-form .toolbar{display:flex;gap:10px;flex-wrap:wrap;padding-top:15px;margin-top:16px!important;border-top:1px solid #e7edf4}
+#property-form .toolbar .btn{min-height:45px;padding:10px 22px;border-radius:9px;font-weight:750}
+#property-form #save-property{background:#12365b;color:#fff;box-shadow:0 5px 12px rgba(18,54,91,.16)}
+#property-form #cancel-edit{background:#eef2f7;color:#33465e;border:1px solid #d8e0e9}
+#property-form #form-message{margin-top:10px;font-weight:650}
+@media(max-width:600px){#property-form{padding:13px;border-radius:14px}#property-form .grid{grid-template-columns:1fr;gap:11px}#property-form .formsection{margin:17px 0 10px;padding:10px 12px}#property-form .toolbar{display:grid;grid-template-columns:1fr 1fr}#property-form .toolbar .btn{padding:10px 8px}}
+
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <script>if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));}</script>
