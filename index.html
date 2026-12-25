@@ -378,6 +378,24 @@ body.team-mode:not(.mode-dash) main>section.panel:first-child,body.team-mode:not
 .crm-alert button{background:#d2ad59!important;color:#2c2414!important}
 .sr-crm label,.sr-crm .crm-client-meta,.sr-crm .crm-step,.sr-crm .crm-next{font-size:14px}
 .sr-crm button,.sr-crm input,.sr-crm select,.sr-crm textarea{font-size:14px}
+
+/* Projects form visual refresh */
+#module-projects>h3{font-size:22px;margin:2px 0 12px;color:var(--green)}
+#project-form{background:linear-gradient(180deg,#fbfcff,#fff 180px);border:1px solid #e2e8f0;border-radius:16px;padding:16px}
+#project-form h4{display:flex;align-items:center;gap:9px;margin:20px 0 12px;padding:11px 13px;border-left:4px solid var(--accent);border-radius:8px;background:#f3f6fb;color:#183653;font-size:15px}
+#project-form h4:first-of-type{margin-top:0}
+#project-form .module-form{gap:2px 14px}
+#project-form .module-form>div{min-width:0;padding:5px 0}
+#project-form label{display:block;color:#34465b;font-size:12px;letter-spacing:.01em}
+#project-form input:not([type=checkbox]),#project-form textarea{margin-top:6px;border-color:#d6deea;background:#fff;transition:border-color .15s,box-shadow .15s}
+#project-form input:focus,#project-form textarea:focus{outline:0;border-color:#b58a3a;box-shadow:0 0 0 3px #b58a3a20}
+#project-form input[type=checkbox]{width:18px;height:18px;vertical-align:middle;margin:0 7px 0 0;accent-color:#183653}
+#project-form .module-form>div:has(input[type=checkbox]){display:flex;align-items:center;min-height:48px;padding:8px 11px;border:1px solid #e3e8f0;border-radius:10px;background:#fafbfd;margin:4px 0}
+#project-form .module-form>div:has(input[type=checkbox]) label{display:flex;align-items:center;font-size:13px}
+#project-form>p.muted{margin:-4px 0 10px;line-height:1.5}
+#project-form .btn[type=submit]{width:100%;margin-top:16px;min-height:46px;font-size:15px;background:var(--green)}
+#project-list{margin-top:16px}
+@media(max-width:560px){#project-form{padding:11px;border-radius:12px}#project-form h4{margin-top:15px;padding:10px;font-size:14px}#project-form .module-form{grid-template-columns:1fr}#project-form .module-form .wide{grid-column:auto}}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <script>if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));}</script>
@@ -430,7 +448,7 @@ body.team-mode:not(.mode-dash) main>section.panel:first-child,body.team-mode:not
 <h3 style="margin-top:18px">Broker Visit History</h3><input id="broker-visit-search" placeholder="Search broker name, mobile or property…"><div id="broker-visit-list"></div></div>
 <div class="crm-form-card" style="display:none" id="client-form-card"><div class="workspace-card-head"><div><h3 id="crm-form-heading">Add New Client</h3><p class="muted">Client details and next follow-up date</p></div><span class="admin-chip">PRIVATE CRM</span></div>
 <form id="client-form"><div class="module-form"><div><label>Client name *</label><input id="client-name" required></div><div><label>Phone / WhatsApp</label><input id="client-phone" inputmode="tel"></div><div><label>Requirement</label><select id="client-requirement"><option>Residential</option><option>Commercial</option><option>Project</option></select></div><div><label>Buy / Rent</label><select id="client-deal"><option>Buy</option><option>Rent</option></select></div><div><label>Budget</label><input id="client-budget" placeholder="e.g. 80 lakh"></div><div><label>Preferred area</label><input id="client-area"></div><div><label>Next follow-up date</label><input id="client-follow" type="date"></div><div><label>Status</label><select id="client-status"><option>New</option><option>Interested</option><option>Visited</option><option>Pending</option><option>Booked</option><option>Closed</option><option>Not Interested</option></select></div><div class="wide"><label>Notes / requirement</label><textarea id="client-notes"></textarea></div></div><div class="crm-form-actions"><button class="btn" type="submit" id="save-client-btn">Save Client</button><button class="btn alt" type="button" id="cancel-client-edit" style="display:none">Cancel Edit</button><button type="button" class="btn alt" id="enable-client-reminders">🔔 Enable Reminders</button><span id="client-reminder-status" class="small muted">Allow notifications for follow-up alerts.</span></div></form></div></section><section id="module-commercial" class="panel module-panel"><h3>Commercial Property Search</h3><label>Search commercial properties</label><input id="commercial-query" placeholder="Shop, office, gala, showroom, area…"><p class="small muted">Searches your existing Supabase properties where the category/type is commercial. No demo records.</p><div id="commercial-results"></div></section>
-<section id="module-projects" class="panel module-panel"><h3>Projects</h3><form id="project-form"><h4>Basic Project Details</h4><div class="module-form">
+<section id="module-projects" class="panel module-panel"><h3>Project Management</h3><p class="muted">Add complete project information, configurations, approvals, amenities and brochure details. Required field is marked with *.</p><form id="project-form"><h4>01 · Basic Project Details</h4><div class="module-form">
 <div><label>Project name *</label><input id="project-name" required></div><div><label>Builder / Developer</label><input id="project-builder"></div>
 <div><label>Location / Landmark</label><input id="project-location" placeholder="Ramdev Park Road, Opp. KD Empire"></div><div><label>MahaRERA number</label><input id="project-rera"></div>
 <div><label>Possession date</label><input id="project-possession" type="date"></div><div><label>Price range / starting price</label><input id="project-price" placeholder="₹63 Lakhs onwards"></div>
@@ -441,7 +459,7 @@ body.team-mode:not(.mode-dash) main>section.panel:first-child,body.team-mode:not
 <div><label><input id="project-jodi" type="checkbox"> Jodi options available</label></div><div><label><input id="project-vastu" type="checkbox"> Vastu compliant</label></div>
 <div><label>Residential tower note</label><input id="project-tower-type" placeholder="Purely Hindu residential tower"></div>
 </div>
-<h4>Flat Configurations & Pricing</h4><p class="muted">Enter carpet area in sq.ft. and price as text so Lakhs / Cr / ++ can be retained.</p><div class="module-form">
+<h4>02 · Flat Configurations & Pricing</h4><p class="muted">Enter carpet area in sq.ft. and price as text so Lakhs / Cr / ++ can be retained.</p><div class="module-form">
 <div><label>1BHK options (area — price)</label><textarea id="project-1bhk" placeholder="389 — ₹63 Lakhs++&#10;406 — ₹65 Lakhs++"></textarea></div>
 <div><label>2BHK options (area — price)</label><textarea id="project-2bhk" placeholder="645 — ₹1 Cr++&#10;654 — ₹1.05 Cr++"></textarea></div>
 <div><label>3BHK options (area — price)</label><textarea id="project-3bhk" placeholder="740 — ₹1.20 Cr++"></textarea></div>
