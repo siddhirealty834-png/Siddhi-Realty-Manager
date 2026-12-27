@@ -20,7 +20,7 @@ async function db(path, options = {}) {
   return data;
 }
 
-const clean = (value, max = 140) => String(value ?? '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+const clean = (value, max = 140) => String(value ?? '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);\nconst cleanEnglish = (value, max = 140) => clean(String(value ?? '').replace(/[^\\x20-\\x7E]/g, ' '), max);
 const photosFor = (property) => (Array.isArray(property.photos) ? property.photos : [])
   .map(item => typeof item === 'string' ? item : item?.url || item?.publicUrl || '')
   .filter(url => typeof url === 'string' && /^https:\/\//i.test(url) && url.length < 4000)
@@ -28,7 +28,7 @@ const photosFor = (property) => (Array.isArray(property.photos) ? property.photo
 
 
 function escapeXml(value) {
-  return clean(value, 100).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[char]));
+  return cleanEnglish(value, 100).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[char]));
 }
 
 function creativeSvg(property) {
@@ -37,9 +37,9 @@ function creativeSvg(property) {
   const building = escapeXml(property.building || 'Available Property');
   const location = escapeXml(property.location || 'Location on request');
   const priceValue = property.deal_type === 'sale' ? (property.sale_price || property.price || 'Price on request') : (property.price || 'Rent on request');
-  const price = escapeXml(priceValue);
+  const price = escapeXml(cleanEnglish(priceValue, 60) || 'Price on request');
   const area = property.carpet_area || property.builtup_area ? escapeXml((property.carpet_area || property.builtup_area) + ' sq.ft.') : '';
-  const furnishing = escapeXml(property.furnishing || '');
+  const furnishing = escapeXml(cleanEnglish(property.furnishing, 40));
   // A branded information poster, not a fabricated photograph of the actual flat.
   return [
     '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">',
@@ -97,11 +97,48 @@ function captionFor(property) {
     clean(property.building, 100),
     clean(property.location, 100),
     area ? 'Area: ' + area : '',
-    property.furnishing ? 'Furnishing: ' + clean(property.furnishing, 60) : '',
+    cleanEnglish(property.furnishing, 60) ? 'Furnishing: ' + cleanEnglish(property.furnishing, 60) : '',
     'Price: ' + clean(price, 80),
     ...(property._photos?.length ? [] : ['Illustrative creative; actual photos available on request']),
     'Contact Siddhi Realty: +91 90049 20803'
   ].filter(Boolean).join('\n');
+}
+
+async function uploadCreativeBuffer(property, suffix, buffer, contentType, extension) {
+  const bucket = process.env.PROPERTY_CREATIVE_BUCKET || 'property-creatives';
+  const safeId = String(property.id).replace(/[^a-zA-Z0-9_-]/g, '_');
+  const objectPath = 'owner-properties/' + safeId + '-' + suffix + '.' + extension;
+  const create = await fetch(SUPABASE_URL + '/storage/v1/bucket', {
+    method: 'POST', headers: dbHeaders,
+    body: JSON.stringify({ id: bucket, name: bucket, public: true, file_size_limit: 10485760, allowed_mime_types: ['image/png', 'image/jpeg'] })
+  });
+  if (!create.ok) {
+    const check = await fetch(SUPABASE_URL + '/storage/v1/bucket/' + encodeURIComponent(bucket), { headers: dbHeaders });
+    if (!check.ok) throw new Error('Could not prepare public creative storage (HTTP ' + create.status + ').');
+  }
+  const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
+  const upload = await fetch(SUPABASE_URL + '/storage/v1/object/' + encodeURIComponent(bucket) + '/' + encodedPath, {
+    method: 'POST', headers: { ...dbHeaders, 'Content-Type': contentType, 'x-upsert': 'true' }, body: buffer
+  });
+  if (!upload.ok) throw new Error('Could not upload normalized property photo (HTTP ' + upload.status + ').');
+  return SUPABASE_URL + '/storage/v1/object/public/' + encodeURIComponent(bucket) + '/' + encodedPath;
+}
+
+async function instagramReadyPhotos(property, photos) {
+  const sharp = require('sharp');
+  const ready = [];
+  for (let index = 0; index < photos.length; index++) {
+    const response = await fetch(photos[index]);
+    if (!response.ok) throw new Error('Could not download property photo ' + (index + 1) + ' for Instagram (HTTP ' + response.status + ').');
+    const source = Buffer.from(await response.arrayBuffer());
+    const jpeg = await sharp(source, { failOn: 'none' })
+      .rotate()
+      .resize(1080, 1350, { fit: 'contain', background: { r: 244, g: 241, b: 233, alpha: 1 } })
+      .jpeg({ quality: 88, mozjpeg: true })
+      .toBuffer();
+    ready.push(await uploadCreativeBuffer(property, 'instagram-' + (index + 1), jpeg, 'image/jpeg', 'jpg'));
+  }
+  return ready;
 }
 
 async function graphPost(path, params) {
