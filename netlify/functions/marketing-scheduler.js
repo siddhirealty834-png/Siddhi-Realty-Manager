@@ -367,7 +367,7 @@ exports.handler = async () => {
       if (!slotInfo) continue;
 
       // Do not select broker listings or expose owner_name, phone, flat_no, or private details.
-      const rows = await db('properties?listing_source=eq.owner&listing_status=eq.available'
+      const rows = await db('properties?listing_source=eq.owner&or=(listing_status.eq.available,listing_status.is.null)'
         + '&select=id,category,building,location,price,sale_price,deal_type,carpet_area,builtup_area,furnishing,photos,created_at'
         + '&order=created_at.desc&limit=500');
       // Keep properties with or without photos. Missing-photo properties get a branded PNG creative at publish time.
