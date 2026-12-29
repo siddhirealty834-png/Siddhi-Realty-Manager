@@ -724,50 +724,62 @@ async function loadDailyWork(){
  const date=$m('daily-work-date').value||dailyToday();
  const previousStaff=$m('daily-work-staff').value||'all';
  const typeFilter=$m('daily-work-type').value||'all';
- $m('daily-work-summary').innerHTML='<div class="crm-kpi"><small>Loading report…</small></div>';
- $m('daily-work-table').textContent='Loading daily activity and pending follow-ups…';
+ const summary=$m('daily-work-summary'),table=$m('daily-work-table');
+ summary.innerHTML='<div class="crm-kpi"><small>Loading report…</small></div>';
+ table.textContent='Loading staff work, properties, visits and follow-ups…';
+ const dayOf=value=>{if(!value)return '';const raw=String(value);if(/^\\d{4}-\\d{2}-\\d{2}$/.test(raw))return raw;const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});};
+ const staffKey=email=>{const raw=String(email||'').trim().toLowerCase();return !raw||raw==='admin'?'Admin':raw;};
  try{
-  // Use the same tables and columns that the Staff App actually writes to.
-  const [clients,visits,properties,followups,brokerVisits]=await Promise.all([
-   db.from('siddhi_clients').select('id,client_name,phone,requirement,created_by,created_at,next_follow_up,status'),
-   db.from('staff_site_visits').select('id,staff_email,visit_type,broker_name,client_name,property_name,location,visit_date,created_at,visit_notes,feedback'),
-   db.from('staff_property_submissions').select('id,staff_email,category,building,location,approval_status,created_at'),
-   db.from('siddhi_client_followups').select('id,client_id,staff_email,follow_up_date,outcome,notes,created_at'),
-   db.from('siddhi_broker_visits').select('id,broker_name,broker_phone,property_shown,visit_date,feedback')
+  // Read each source independently so one unavailable table cannot hide all other report data.
+  const sources=await Promise.allSettled([
+   db.from('siddhi_clients').select('*'),
+   db.from('staff_site_visits').select('*'),
+   db.from('staff_property_submissions').select('*'),
+   db.from('siddhi_client_followups').select('*'),
+   db.from('siddhi_broker_visits').select('*')
   ]);
-  const failed=[clients,visits,properties,followups,brokerVisits].find(x=>x.error);
-  if(failed)throw failed.error;
-  const clientRowsDaily=clients.data||[],visitRows=visits.data||[],propertyRows=properties.data||[],followRows=followups.data||[],brokerRows=brokerVisits.data||[];
+  const labels=['Clients','Staff Site Visits','Staff Property Submissions','Client Follow-ups','Admin Broker Visits'];
+  const names=['clients','visits','properties','followups','brokerVisits'];
+  const data={},warnings=[];
+  sources.forEach((result,i)=>{
+   if(result.status==='fulfilled'&&!result.value.error)data[names[i]]=result.value.data||[];
+   else{data[names[i]]=[];const err=result.status==='rejected'?result.reason:result.value.error;warnings.push(labels[i]+': '+(err?.message||String(err||'Could not load')));}
+  });
+  const clientRowsDaily=data.clients,visitRows=data.visits,propertyRows=data.properties,followRows=data.followups,brokerRows=data.brokerVisits;
   const clientMap=new Map(clientRowsDaily.map(c=>[String(c.id),c.client_name||'Client']));
-  const staffKey=email=>{const raw=String(email||'').trim().toLowerCase();return !raw||raw==='admin'?'Admin':raw;};
-  const dayOf=value=>{if(!value)return '';const raw=String(value);if(/^\\d{4}-\\d{2}-\\d{2}$/.test(raw))return raw;const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});};
   const buckets={},activity=[];
-  const add=(email,key,detail,stamp)=>{const name=staffKey(email);buckets[name]??={email:name,clients:0,visits:0,properties:0,followups:0};buckets[name][key]++;activity.push({staff:name,key,type:key==='clients'?'Client Added':key==='visits'?'Site Visit':key==='properties'?'Property Submitted':'Follow-up Logged',detail:detail||'',stamp:stamp||''});};
-  clientRowsDaily.filter(x=>dayOf(x.created_at)===date).forEach(x=>add(x.created_by,'clients',x.client_name||'New client',x.created_at));
-  visitRows.filter(x=>dayOf(x.visit_date||x.created_at)===date).forEach(x=>add(x.staff_email,'visits',[x.visit_type==='broker_client_visit'?(x.broker_name||'Broker'):(x.client_name||'Client'),x.property_name||'Property',x.location,x.visit_notes||x.feedback].filter(Boolean).join(' · '),x.created_at||x.visit_date));
-  brokerRows.filter(x=>dayOf(x.visit_date)===date).forEach(x=>add('Admin','visits',[x.broker_name,x.property_shown,x.feedback].filter(Boolean).join(' · '),x.visit_date));
-  propertyRows.filter(x=>dayOf(x.created_at)===date).forEach(x=>add(x.staff_email,'properties',[x.category,x.building,x.location,x.approval_status].filter(Boolean).join(' · '),x.created_at));
-  followRows.filter(x=>dayOf(x.created_at||x.follow_up_date)===date).forEach(x=>add(x.staff_email,'followups',[clientMap.get(String(x.client_id))||'Client',x.outcome,x.notes].filter(Boolean).join(' · '),x.created_at||x.follow_up_date));
-  const staffNames=[...new Set([...Object.keys(buckets),...clientRowsDaily.map(x=>staffKey(x.created_by)),...followRows.map(x=>staffKey(x.staff_email)),...visitRows.map(x=>staffKey(x.staff_email)),...propertyRows.map(x=>staffKey(x.staff_email))])].filter(Boolean).sort();
+  const add=(email,key,detail,stamp,extra={})=>{
+   const name=staffKey(email);
+   buckets[name]??={email:name,clients:0,visits:0,properties:0,followups:0};
+   buckets[name][key]++;
+   activity.push({staff:name,key,type:key==='clients'?'Client Added':key==='visits'?'Site Visit':key==='properties'?'Property Submitted':'Follow-up Logged',detail:detail||'',stamp:stamp||'',...extra});
+  };
+  clientRowsDaily.filter(x=>dayOf(x.created_at)===date).forEach(x=>add(x.created_by,'clients',[x.client_name,x.phone,x.requirement,x.deal_type,x.budget,x.preferred_area].filter(Boolean).join(' · '),x.created_at));
+  visitRows.filter(x=>dayOf(x.visit_date||x.created_at)===date).forEach(x=>add(x.staff_email,'visits',[x.visit_type==='broker_client_visit'?(x.broker_name||'Broker'):(x.client_name||'Client'),x.client_phone,x.property_name,x.property_category,x.deal_type,x.location,x.property_details,x.property_shown_status,x.visit_notes,x.feedback].filter(Boolean).join(' · '),x.created_at||x.visit_date));
+  brokerRows.filter(x=>dayOf(x.visit_date||x.created_at)===date).forEach(x=>add('Admin','visits',[x.broker_name,x.broker_phone,x.property_shown,x.feedback].filter(Boolean).join(' · '),x.created_at||x.visit_date));
+  propertyRows.filter(x=>dayOf(x.created_at)===date).forEach(x=>add(x.staff_email,'properties',[x.category,x.building,x.flat_no?'Flat '+x.flat_no:'',x.floor_no?'Floor '+x.floor_no:'',x.location,x.deal_type==='rent'?'Rent':x.deal_type==='sale'?'Sale':x.deal_type,x.price?'Rent ₹'+x.price:'',x.sale_price?'Sale ₹'+x.sale_price:'',x.approval_status?'Status: '+x.approval_status:'Pending approval',x.details].filter(Boolean).join(' · '),x.created_at));
+  followRows.filter(x=>dayOf(x.created_at||x.follow_up_date)===date).forEach(x=>add(x.staff_email,'followups',[clientMap.get(String(x.client_id))||'Client',x.outcome,x.notes,x.follow_up_date?'Next date: '+x.follow_up_date:''].filter(Boolean).join(' · '),x.created_at||x.follow_up_date));
+  const allStaff=[...new Set([...Object.keys(buckets),...clientRowsDaily.map(x=>staffKey(x.created_by)),...followRows.map(x=>staffKey(x.staff_email)),...visitRows.map(x=>staffKey(x.staff_email)),...propertyRows.map(x=>staffKey(x.staff_email))])].sort();
   const staffSelect=$m('daily-work-staff');
-  staffSelect.innerHTML='<option value="all">All Staff</option>'+staffNames.map(n=>'<option value="'+escM(n)+'">'+escM(n)+'</option>').join('');
-  staffSelect.value=staffNames.includes(previousStaff)?previousStaff:'all';
+  staffSelect.innerHTML='<option value="all">All Staff</option>'+allStaff.map(n=>'<option value="'+escM(n)+'">'+escM(n)+'</option>').join('');
+  staffSelect.value=allStaff.includes(previousStaff)?previousStaff:'all';
   const chosenStaff=staffSelect.value||'all';
   const activeStatus=value=>!['closed','not interested','booked'].includes(String(value||'').trim().toLowerCase());
   const due=clientRowsDaily.filter(c=>c.next_follow_up&&dayOf(c.next_follow_up)<=date&&activeStatus(c.status)).map(c=>({staff:staffKey(c.created_by),client:c}));
   const filteredActivity=activity.filter(a=>(chosenStaff==='all'||a.staff===chosenStaff)&&(typeFilter==='all'||a.key===typeFilter));
   const filteredDue=due.filter(x=>chosenStaff==='all'||x.staff===chosenStaff);
-  const visibleActivity=typeFilter==='due'?[]:filteredActivity;
   const totals={clients:filteredActivity.filter(a=>a.key==='clients').length,visits:filteredActivity.filter(a=>a.key==='visits').length,properties:filteredActivity.filter(a=>a.key==='properties').length,followups:filteredActivity.filter(a=>a.key==='followups').length,due:filteredDue.length};
-  $m('daily-work-summary').innerHTML=[['Clients Added',totals.clients],['Site Visits',totals.visits],['Properties Added',totals.properties],['Follow-ups Logged',totals.followups],['Pending / Overdue',totals.due]].map(([k,v])=>'<div class="crm-kpi"><small>'+k+'</small><b>'+v+'</b></div>').join('');
+  summary.innerHTML=[['Clients Added',totals.clients],['Site Visits',totals.visits],['Properties Added',totals.properties],['Follow-ups Logged',totals.followups],['Pending / Overdue',totals.due]].map(([k,v])=>'<div class="crm-kpi"><small>'+k+'</small><b>'+v+'</b></div>').join('');
   const staffRows=Object.values(buckets).filter(x=>chosenStaff==='all'||x.email===chosenStaff).sort((a,b)=>a.email.localeCompare(b.email));
   const staffTable='<div class="workspace-card" style="margin-bottom:12px"><h3>Staff-wise Summary</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Staff / Admin</th><th>Clients</th><th>Visits</th><th>Properties</th><th>Follow-ups</th><th>Total</th></tr></thead><tbody>'+staffRows.map(x=>'<tr><td>'+escM(x.email)+'</td><td>'+x.clients+'</td><td>'+x.visits+'</td><td>'+x.properties+'</td><td>'+x.followups+'</td><td><b>'+(x.clients+x.visits+x.properties+x.followups)+'</b></td></tr>').join('')+'</tbody></table></div>'+(staffRows.length?'':'<p class="muted">इस तारीख पर कोई staff activity दर्ज नहीं है।</p>')+'</div>';
   const dueHtml=(typeFilter==='all'||typeFilter==='due')?'<div class="workspace-card" style="margin-bottom:12px"><h3>Pending / Overdue Client Follow-ups</h3>'+(filteredDue.map(({staff,client:c})=>'<article class="crm-client"><div class="crm-client-name">'+escM(c.client_name||'Client')+'</div><div class="crm-client-meta">'+escM(c.requirement||'Requirement not added')+' · '+escM(c.phone||'No phone')+'</div><div class="crm-client-meta">Staff: '+escM(staff)+' · Due: '+escM(c.next_follow_up)+' · Status: '+escM(c.status||'Open')+'</div></article>').join('')||'<p class="muted">इस तारीख तक कोई pending follow-up नहीं है।</p>')+'</div>':'';
-  const timeline=typeFilter==='due'?'':'<div class="workspace-card"><h3>Activity Details — '+escM(date)+'</h3>'+(visibleActivity.sort((a,b)=>String(b.stamp).localeCompare(String(a.stamp))).map(a=>'<article class="crm-client"><div class="crm-client-name">'+escM(a.type)+' · '+escM(a.staff)+'</div><div class="crm-client-meta">'+escM(a.detail)+'</div><div class="crm-client-meta">'+(a.stamp?new Date(a.stamp).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Time not recorded')+'</div></article>').join('')||'<p class="muted">इस तारीख और फ़िल्टर के लिए कोई activity दर्ज नहीं है।</p>')+'</div>';
-  $m('daily-work-table').innerHTML=staffTable+dueHtml+timeline;
+  const visibleActivity=typeFilter==='due'?[]:filteredActivity.sort((a,b)=>String(b.stamp).localeCompare(String(a.stamp)));
+  const timeline=typeFilter==='due'?'':'<div class="workspace-card"><h3>Activity Details — '+escM(date)+'</h3>'+(visibleActivity.map(a=>'<article class="crm-client"><div class="crm-client-name">'+escM(a.type)+' · '+escM(a.staff)+'</div><div class="crm-client-meta">'+escM(a.detail)+'</div><div class="crm-client-meta">'+(a.stamp?new Date(a.stamp).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Time not recorded')+'</div></article>').join('')||'<p class="muted">इस तारीख और फ़िल्टर के लिए कोई activity दर्ज नहीं है।</p>')+'</div>';
+  const warningHtml=warnings.length?'<div class="notice error" role="status"><b>कुछ डेटा स्रोत नहीं खुल पाए:</b><br>'+warnings.map(escM).join('<br>')+'<br>बाकी उपलब्ध रिकॉर्ड नीचे दिखाए गए हैं।</div>':'';
+  table.innerHTML=warningHtml+staffTable+dueHtml+timeline;
  }catch(err){
-  $m('daily-work-summary').innerHTML='';
-  $m('daily-work-table').textContent='Report error: '+(err.message||String(err))+' — कृपया database table/permission जाँचें।';
+  summary.innerHTML='';
+  table.textContent='Report error: '+(err.message||String(err))+' — कृपया database table/permission जाँचें।';
   console.error('Daily follow-up report failed:',err);
  }
 }
