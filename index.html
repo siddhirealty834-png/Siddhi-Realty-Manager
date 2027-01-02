@@ -469,6 +469,8 @@ hr{border:0;border-top:1px solid #e6ebf2}
 @media(max-width:760px){main{padding:12px 10px 28px}.sr-header .head{gap:9px}.sr-topnav{overflow-x:auto;flex-wrap:nowrap;max-width:100%;padding:4px 0}.sr-topnav button{white-space:nowrap;font-size:12px;padding:8px 10px!important}.sr-head-actions{gap:6px}.panel{padding:13px;margin:11px 0}.search-hero{border-radius:14px;padding:17px 13px}.search-tabs{overflow-x:auto;flex-wrap:nowrap}.search-tab{white-space:nowrap;padding:9px 12px!important}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 
+\n/* Daily staff activity report: clear separation for client visits and property submissions. */
+.daily-report-section{margin:14px 0;background:#fff;border:1px solid #dce5f0;border-radius:13px;overflow:hidden;box-shadow:0 4px 14px #14263f08}.daily-report-section h3{margin:0;padding:13px 15px;background:#edf3fb;color:#102b50;font-size:16px}.daily-report-scroll{overflow-x:auto}.daily-report-table{width:100%;border-collapse:collapse;min-width:760px;font-size:13px}.daily-report-table th{background:#102b50;color:#fff;text-align:left;padding:10px 9px;white-space:nowrap}.daily-report-table td{padding:10px 9px;border-bottom:1px solid #e7ebf1;vertical-align:top}.daily-report-table tr:last-child td{border-bottom:0}.daily-report-table tbody tr:nth-child(even){background:#f8fafd}.daily-report-badge{display:inline-block;border-radius:20px;padding:4px 8px;font-size:11px;font-weight:850;white-space:nowrap}.daily-report-badge.direct{background:#e0f4e8;color:#176b3a}.daily-report-badge.broker{background:#eee6ff;color:#6333a5}.daily-report-badge.owner{background:#e0f4e8;color:#176b3a}.daily-report-badge.property-broker{background:#eee6ff;color:#6333a5}.daily-report-note{min-width:190px;max-width:340px;white-space:normal;line-height:1.45}.daily-report-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:12px 0}.daily-report-kpi{background:#fff;border:1px solid #e0e7f0;border-radius:11px;padding:12px}.daily-report-kpi small{display:block;color:#68788e;font-weight:700;font-size:11px}.daily-report-kpi b{display:block;color:#102b50;font-size:25px;line-height:1.3}.daily-report-kpi.direct b{color:#18733e}.daily-report-kpi.broker b{color:#7042b2}.daily-report-kpi.property b{color:#a66b08}@media(max-width:900px){.daily-report-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:520px){.daily-report-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.daily-report-kpi{padding:10px}.daily-report-kpi b{font-size:22px}}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <script>if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));}</script>
@@ -542,7 +544,7 @@ hr{border:0;border-top:1px solid #e6ebf2}
 <div class="wide"><label>Brochure / media link</label><input id="project-link" type="url" placeholder="https://..."></div>
 </div><div class="actions"><button class="btn" id="save-project-btn" type="submit">Save Project</button><button class="btn alt" id="cancel-project-edit" type="button" style="display:none">Cancel Edit</button></div><div class="small" id="project-form-status" aria-live="polite"></div></form><div id="project-list" class="module-list"></div></section>
 <section id="module-backup" class="panel module-panel"><h3>CSV Backup</h3><p>Download team data as CSV, which opens in Excel. Properties export uses current property records; client and project exports need their tables created using the SQL setup.</p><div class="toolbar"><button class="btn alt" id="export-properties">Download Properties CSV</button><button class="btn alt" id="export-clients">Download Clients CSV</button><button class="btn alt" id="export-projects">Download Projects CSV</button></div></section>
-<section id="module-dailywork" class="panel module-panel"><div class="crm-head"><div><h2>Daily Follow-up & Work Report</h2><p class="muted">Date-wise client follow-up, staff activity, site visits और property submissions.</p></div></div><div class="workspace-card" style="margin:12px 0"><div class="filters"><div><label for="daily-work-date">Report Date</label><input id="daily-work-date" type="date"></div><div><label for="daily-work-staff">Staff</label><select id="daily-work-staff"><option value="all">All Staff</option></select></div><div><label for="daily-work-type">Work Type</label><select id="daily-work-type"><option value="all">All Work</option><option value="clients">Client Added</option><option value="visits">Site Visit</option><option value="properties">Property Submitted</option><option value="followups">Follow-up Logged</option><option value="due">Pending Follow-up</option></select></div><div style="display:flex;align-items:end"><button class="btn" id="daily-work-refresh" type="button" style="width:100%">Refresh Report</button></div></div></div><div id="daily-work-summary" class="crm-kpis"></div><div id="daily-work-table" class="module-list"></div><p class="muted">Report is generated from existing Siddhi Realty records. Calls/WhatsApp are counted only when a follow-up activity is saved in the CRM.</p></section>
+<section id="module-dailywork" class="panel module-panel"><div class="crm-head"><div><h2>Daily Staff Activity Report</h2><p class="muted">Client visits, Direct / Broker parties, staff-added Owner / Broker properties and follow-ups — all in one date-wise report.</p></div><span class="admin-chip">ADMIN REPORT</span></div><div class="workspace-card" style="margin:12px 0"><div class="filters"><div><label for="daily-work-date">Report Date</label><input id="daily-work-date" type="date"></div><div><label for="daily-work-staff">Staff</label><select id="daily-work-staff"><option value="all">All Staff</option></select></div><div><label for="daily-work-type">Activity Type</label><select id="daily-work-type"><option value="all">All Activity</option><option value="clients">Clients Added</option><option value="direct">Direct Client Visits</option><option value="broker">Broker Parties</option><option value="properties">Properties Added</option><option value="followups">Follow-ups Logged</option><option value="due">Pending Follow-up</option></select></div><div style="display:flex;align-items:end"><button class="btn" id="daily-work-refresh" type="button" style="width:100%">Refresh Report</button></div></div></div><div id="daily-work-summary" class="crm-kpis"></div><div id="daily-work-table" class="module-list"></div><p class="muted">Entry Date shows when staff saved the record. Visit Date shows the date of the property visit. Broker and Owner property submissions are shown separately. No existing records are changed.</p></section>
 <section id="property-form" class="panel hidden"><b id="form-title">Add Property</b><form id="property-editor"><div class="formsection" data-i="listingInfo">Listing information</div><div class="grid">
 <div><label data-i="source">Listing Source</label><select id="f-source"><option value="broker">Broker Property</option><option value="owner">Direct Owner Property</option></select></div>
 <div><label data-i="dealType">Deal Type</label><select id="f-deal"><option value="rent">For Rent</option><option value="sale">For Sale</option></select></div>
@@ -725,62 +727,109 @@ async function loadDailyWork(){
  const previousStaff=$m('daily-work-staff').value||'all';
  const typeFilter=$m('daily-work-type').value||'all';
  const summary=$m('daily-work-summary'),table=$m('daily-work-table');
- summary.innerHTML='<div class="crm-kpi"><small>Loading report…</small></div>';
- table.textContent='Loading staff work, properties, visits and follow-ups…';
- const dayOf=value=>{if(!value)return '';const raw=String(value);if(/^\\d{4}-\\d{2}-\\d{2}$/.test(raw))return raw;const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});};
+ summary.innerHTML='<div class="crm-kpi"><small>Loading daily activity…</small></div>';
+ table.textContent='Loading client visits, property submissions and follow-ups…';
+ const dayOf=value=>{
+  if(!value)return '';
+  const raw=String(value);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(raw))return raw;
+  const d=new Date(value);
+  return Number.isNaN(d.getTime())?'':d.toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+ };
+ const stampLabel=value=>value?new Date(value).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Time not recorded';
  const staffKey=email=>{const raw=String(email||'').trim().toLowerCase();return !raw||raw==='admin'?'Admin':raw;};
+ const badge=(label,cls)=>'<span class="daily-report-badge '+cls+'">'+escM(label)+'</span>';
+ const tableBlock=(title,headers,rows,empty)=>{
+  return '<section class="daily-report-section"><h3>'+title+' ('+rows.length+')</h3><div class="daily-report-scroll"><table class="daily-report-table"><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
+   (rows.length?rows.map(row=>'<tr>'+row.map((cell,i)=>'<td class="'+(i===headers.length-2?'daily-report-note':'')+'">'+(cell===null||cell===undefined||cell===''?'—':cell)+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+headers.length+'" style="text-align:center;color:#718096;padding:20px">'+empty+'</td></tr>')+
+   '</tbody></table></div></section>';
+ };
  try{
-  // Read each source independently so one unavailable table cannot hide all other report data.
   const sources=await Promise.allSettled([
    db.from('siddhi_clients').select('*'),
    db.from('staff_site_visits').select('*'),
    db.from('staff_property_submissions').select('*'),
    db.from('siddhi_client_followups').select('*'),
-   db.from('siddhi_broker_visits').select('*')
+   db.from('siddhi_broker_visits').select('*'),
+   db.from('staff_property_private_details').select('submission_id,listing_source,contact_name,contact_phone')
   ]);
-  const labels=['Clients','Staff Site Visits','Staff Property Submissions','Client Follow-ups','Admin Broker Visits'];
-  const names=['clients','visits','properties','followups','brokerVisits'];
+  const labels=['Clients','Staff Site Visits','Staff Property Submissions','Client Follow-ups','Admin Broker Visits','Private Property Contact Details'];
+  const names=['clients','visits','properties','followups','brokerVisits','privateDetails'];
   const data={},warnings=[];
   sources.forEach((result,i)=>{
    if(result.status==='fulfilled'&&!result.value.error)data[names[i]]=result.value.data||[];
    else{data[names[i]]=[];const err=result.status==='rejected'?result.reason:result.value.error;warnings.push(labels[i]+': '+(err?.message||String(err||'Could not load')));}
   });
   const clientRowsDaily=data.clients,visitRows=data.visits,propertyRows=data.properties,followRows=data.followups,brokerRows=data.brokerVisits;
+  const privateMap=new Map(data.privateDetails.map(x=>[String(x.submission_id),x]));
   const clientMap=new Map(clientRowsDaily.map(c=>[String(c.id),c.client_name||'Client']));
   const buckets={},activity=[];
   const add=(email,key,detail,stamp,extra={})=>{
    const name=staffKey(email);
-   buckets[name]??={email:name,clients:0,visits:0,properties:0,followups:0};
-   buckets[name][key]++;
-   activity.push({staff:name,key,type:key==='clients'?'Client Added':key==='visits'?'Site Visit':key==='properties'?'Property Submitted':'Follow-up Logged',detail:detail||'',stamp:stamp||'',...extra});
+   if(!buckets[name])buckets[name]={email:name,clients:0,directVisits:0,brokerVisits:0,ownerProps:0,brokerProps:0,followups:0};
+   if(key==='clients')buckets[name].clients++;
+   if(key==='direct')buckets[name].directVisits++;
+   if(key==='broker')buckets[name].brokerVisits++;
+   if(key==='ownerProperty')buckets[name].ownerProps++;
+   if(key==='brokerProperty')buckets[name].brokerProps++;
+   if(key==='followups')buckets[name].followups++;
+   activity.push({staff:name,key:key,detail:detail||'',stamp:stamp||'',...extra});
   };
-  clientRowsDaily.filter(x=>dayOf(x.created_at)===date).forEach(x=>add(x.created_by,'clients',[x.client_name,x.phone,x.requirement,x.deal_type,x.budget,x.preferred_area].filter(Boolean).join(' · '),x.created_at));
-  visitRows.filter(x=>dayOf(x.visit_date||x.created_at)===date).forEach(x=>add(x.staff_email,'visits',[x.visit_type==='broker_client_visit'?(x.broker_name||'Broker'):(x.client_name||'Client'),x.client_phone,x.property_name,x.property_category,x.deal_type,x.location,x.property_details,x.property_shown_status,x.visit_notes,x.feedback].filter(Boolean).join(' · '),x.created_at||x.visit_date));
-  brokerRows.filter(x=>dayOf(x.visit_date||x.created_at)===date).forEach(x=>add('Admin','visits',[x.broker_name,x.broker_phone,x.property_shown,x.feedback].filter(Boolean).join(' · '),x.created_at||x.visit_date));
-  propertyRows.filter(x=>dayOf(x.created_at)===date).forEach(x=>add(x.staff_email,'properties',[x.category,x.building,x.flat_no?'Flat '+x.flat_no:'',x.floor_no?'Floor '+x.floor_no:'',x.location,x.deal_type==='rent'?'Rent':x.deal_type==='sale'?'Sale':x.deal_type,x.price?'Rent ₹'+x.price:'',x.sale_price?'Sale ₹'+x.sale_price:'',x.approval_status?'Status: '+x.approval_status:'Pending approval',x.details].filter(Boolean).join(' · '),x.created_at));
-  followRows.filter(x=>dayOf(x.created_at||x.follow_up_date)===date).forEach(x=>add(x.staff_email,'followups',[clientMap.get(String(x.client_id))||'Client',x.outcome,x.notes,x.follow_up_date?'Next date: '+x.follow_up_date:''].filter(Boolean).join(' · '),x.created_at||x.follow_up_date));
-  const allStaff=[...new Set([...Object.keys(buckets),...clientRowsDaily.map(x=>staffKey(x.created_by)),...followRows.map(x=>staffKey(x.staff_email)),...visitRows.map(x=>staffKey(x.staff_email)),...propertyRows.map(x=>staffKey(x.staff_email))])].sort();
+  const clients=clientRowsDaily.filter(x=>dayOf(x.created_at)===date);
+  clients.forEach(x=>add(x.created_by,'clients',[x.client_name,x.phone,x.requirement,x.deal_type,x.budget,x.preferred_area,x.notes].filter(Boolean).join(' · '),x.created_at,{record:x}));
+  const visits=visitRows.filter(x=>dayOf(x.created_at||x.visit_date)===date);
+  const adminBrokerVisits=brokerRows.filter(x=>dayOf(x.created_at||x.visit_date)===date);
+  visits.forEach(x=>{
+   const isBroker=x.visit_type==='broker_client_visit'||!!x.broker_name;
+   add(x.staff_email,isBroker?'broker':'direct',[isBroker?'Broker Party':'Direct Client',x.client_name||x.customer_name,x.broker_name,x.property_name,x.property_category,x.deal_type,x.location,x.property_details,x.property_shown_status,x.visit_notes,x.feedback].filter(Boolean).join(' · '),x.created_at||x.visit_date,{record:x});
+  });
+  adminBrokerVisits.forEach(x=>add('Admin','broker',[x.broker_name,x.client_name,x.broker_phone,x.client_phone,x.property_shown,x.feedback].filter(Boolean).join(' · '),x.created_at||x.visit_date,{record:x}));
+  const properties=propertyRows.filter(x=>dayOf(x.created_at||x.submitted_at)===date);
+  properties.forEach(x=>{
+   const isBroker=String(x.listing_source||'').toLowerCase()==='broker';
+   const privateInfo=privateMap.get(String(x.id))||{};
+   add(x.staff_email,isBroker?'brokerProperty':'ownerProperty',[x.category,x.building,x.flat_no?'Flat '+x.flat_no:'',x.floor_no?'Floor '+x.floor_no:'',x.location,x.deal_type==='rent'?'Rent':x.deal_type==='sale'?'Sale':x.deal_type,x.price?'Rent ₹'+x.price:'',x.sale_price?'Sale ₹'+x.sale_price:'',privateInfo.contact_name?'Contact: '+privateInfo.contact_name:'',x.approval_status?'Status: '+x.approval_status:'Pending approval',x.details].filter(Boolean).join(' · '),x.created_at||x.submitted_at,{record:x,privateInfo:privateInfo});
+  });
+  const followups=followRows.filter(x=>dayOf(x.created_at||x.follow_up_date)===date);
+  followups.forEach(x=>add(x.staff_email,'followups',[clientMap.get(String(x.client_id))||'Client',x.outcome,x.notes,x.follow_up_date?'Next date: '+x.follow_up_date:''].filter(Boolean).join(' · '),x.created_at||x.follow_up_date,{record:x}));
+  const allStaff=Object.keys(buckets).sort();
   const staffSelect=$m('daily-work-staff');
   staffSelect.innerHTML='<option value="all">All Staff</option>'+allStaff.map(n=>'<option value="'+escM(n)+'">'+escM(n)+'</option>').join('');
   staffSelect.value=allStaff.includes(previousStaff)?previousStaff:'all';
   const chosenStaff=staffSelect.value||'all';
   const activeStatus=value=>!['closed','not interested','booked'].includes(String(value||'').trim().toLowerCase());
   const due=clientRowsDaily.filter(c=>c.next_follow_up&&dayOf(c.next_follow_up)<=date&&activeStatus(c.status)).map(c=>({staff:staffKey(c.created_by),client:c}));
-  const filteredActivity=activity.filter(a=>(chosenStaff==='all'||a.staff===chosenStaff)&&(typeFilter==='all'||a.key===typeFilter));
+  const staffActivity=activity.filter(a=>chosenStaff==='all'||a.staff===chosenStaff);
+  const filteredActivity=staffActivity.filter(a=>typeFilter==='all'||a.key===typeFilter);
   const filteredDue=due.filter(x=>chosenStaff==='all'||x.staff===chosenStaff);
-  const totals={clients:filteredActivity.filter(a=>a.key==='clients').length,visits:filteredActivity.filter(a=>a.key==='visits').length,properties:filteredActivity.filter(a=>a.key==='properties').length,followups:filteredActivity.filter(a=>a.key==='followups').length,due:filteredDue.length};
-  summary.innerHTML=[['Clients Added',totals.clients],['Site Visits',totals.visits],['Properties Added',totals.properties],['Follow-ups Logged',totals.followups],['Pending / Overdue',totals.due]].map(([k,v])=>'<div class="crm-kpi"><small>'+k+'</small><b>'+v+'</b></div>').join('');
+  const count=key=>staffActivity.filter(a=>a.key===key).length;
+  const kpis=[['Clients Added',count('clients'),''],['Direct Visits',count('direct'),'direct'],['Broker Parties',count('broker'),'broker'],['Properties Added',count('ownerProperty')+count('brokerProperty'),'property'],['Follow-ups',count('followups'),''],['Pending Follow-ups',filteredDue.length,'broker']];
+  summary.className='daily-report-kpis';
+  summary.innerHTML=kpis.map(x=>'<div class="daily-report-kpi '+x[2]+'"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join('');
   const staffRows=Object.values(buckets).filter(x=>chosenStaff==='all'||x.email===chosenStaff).sort((a,b)=>a.email.localeCompare(b.email));
-  const staffTable='<div class="workspace-card" style="margin-bottom:12px"><h3>Staff-wise Summary</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Staff / Admin</th><th>Clients</th><th>Visits</th><th>Properties</th><th>Follow-ups</th><th>Total</th></tr></thead><tbody>'+staffRows.map(x=>'<tr><td>'+escM(x.email)+'</td><td>'+x.clients+'</td><td>'+x.visits+'</td><td>'+x.properties+'</td><td>'+x.followups+'</td><td><b>'+(x.clients+x.visits+x.properties+x.followups)+'</b></td></tr>').join('')+'</tbody></table></div>'+(staffRows.length?'':'<p class="muted">इस तारीख पर कोई staff activity दर्ज नहीं है।</p>')+'</div>';
-  const dueHtml=(typeFilter==='all'||typeFilter==='due')?'<div class="workspace-card" style="margin-bottom:12px"><h3>Pending / Overdue Client Follow-ups</h3>'+(filteredDue.map(({staff,client:c})=>'<article class="crm-client"><div class="crm-client-name">'+escM(c.client_name||'Client')+'</div><div class="crm-client-meta">'+escM(c.requirement||'Requirement not added')+' · '+escM(c.phone||'No phone')+'</div><div class="crm-client-meta">Staff: '+escM(staff)+' · Due: '+escM(c.next_follow_up)+' · Status: '+escM(c.status||'Open')+'</div></article>').join('')||'<p class="muted">इस तारीख तक कोई pending follow-up नहीं है।</p>')+'</div>':'';
-  const visibleActivity=typeFilter==='due'?[]:filteredActivity.sort((a,b)=>String(b.stamp).localeCompare(String(a.stamp)));
-  const timeline=typeFilter==='due'?'':'<div class="workspace-card"><h3>Activity Details — '+escM(date)+'</h3>'+(visibleActivity.map(a=>'<article class="crm-client"><div class="crm-client-name">'+escM(a.type)+' · '+escM(a.staff)+'</div><div class="crm-client-meta">'+escM(a.detail)+'</div><div class="crm-client-meta">'+(a.stamp?new Date(a.stamp).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Time not recorded')+'</div></article>').join('')||'<p class="muted">इस तारीख और फ़िल्टर के लिए कोई activity दर्ज नहीं है।</p>')+'</div>';
+  const staffHtml=tableBlock('Staff-wise Summary',['Staff / Email','Clients Added','Direct Visits','Broker Parties','Owner Properties','Broker Properties','Follow-ups','Total'],staffRows.map(x=>[escM(x.email),x.clients,x.directVisits,x.brokerVisits,x.ownerProps,x.brokerProps,x.followups,'<b>'+(x.clients+x.directVisits+x.brokerVisits+x.ownerProps+x.brokerProps+x.followups)+'</b>']),'इस तारीख पर कोई staff activity दर्ज नहीं है।');
+  const clientRowsHtml=clients.filter(x=>chosenStaff==='all'||staffKey(x.created_by)===chosenStaff).filter(x=>typeFilter==='all'||typeFilter==='clients').map(x=>[escM(stampLabel(x.created_at)),escM(staffKey(x.created_by)),escM(x.client_name||x.customer_name||'Client'),escM(x.phone||x.client_phone||x.customer_phone||'—'),escM([x.requirement,x.deal_type,x.budget,x.preferred_area].filter(Boolean).join(' · ')),escM(x.notes||'')]);
+  const clientHtml=(typeFilter==='all'||typeFilter==='clients')?tableBlock('Clients Added',['Entry Date / Time','Staff','Client Name','Mobile','Requirement','Notes'],clientRowsHtml,'इस तारीख पर कोई नया client add नहीं हुआ।'):'';
+  const visitRowsHtml=[...visits.map(x=>({row:x,staff:staffKey(x.staff_email),admin:false})),...adminBrokerVisits.map(x=>({row:x,staff:'Admin',admin:true}))].filter(item=>chosenStaff==='all'||item.staff===chosenStaff).filter(item=>{const x=item.row,k=item.admin||x.visit_type==='broker_client_visit'||!!x.broker_name?'broker':'direct';return typeFilter==='all'||typeFilter===k;}).map(item=>{
+   const x=item.row,isBroker=item.admin||x.visit_type==='broker_client_visit'||!!x.broker_name;
+   return [escM(stampLabel(x.created_at||x.visit_date)),escM(item.staff),badge(isBroker?'Broker Party':'Direct Client',isBroker?'broker':'direct'),escM(x.client_name||x.customer_name||(isBroker?'Party name not separately captured':'—')),escM(x.broker_name||'—'),escM([x.property_name||x.property_shown,x.property_category,x.deal_type,x.location].filter(Boolean).join(' · ')),escM([x.property_shown_status,x.property_details,x.visit_notes,x.feedback].filter(Boolean).join(' · ')),escM(x.visit_date||'—')];
+  });
+  const visitHtml=(typeFilter==='all'||typeFilter==='direct'||typeFilter==='broker')?tableBlock('Client Visit Details',['Entry Date / Time','Staff','Visit Type','Client / Party','Broker Name','Property Shown','Notes / Result','Visit Date'],visitRowsHtml,'इस तारीख पर कोई client visit दर्ज नहीं है।'):'';
+  const propRowsHtml=properties.filter(x=>chosenStaff==='all'||staffKey(x.staff_email)===chosenStaff).filter(x=>typeFilter==='all'||typeFilter==='properties').map(x=>{
+   const isBroker=String(x.listing_source||'').toLowerCase()==='broker',p=privateMap.get(String(x.id))||{};
+   return [escM(stampLabel(x.created_at||x.submitted_at)),escM(staffKey(x.staff_email)),escM(x.building||'Property'),escM(x.category||'—'),badge(isBroker?'Broker Property':'Owner Property',isBroker?'property-broker':'owner'),escM(isBroker?(p.contact_name||'Broker name not available'):'Direct Owner'),escM(x.location||'—'),escM(x.deal_type==='rent'?'Rent':x.deal_type==='sale'?'Sale':x.deal_type||'—'),escM(x.price||x.sale_price||'—'),escM(x.approval_status||'Pending approval'),escM(x.details||'—')];
+  });
+  const propHtml=(typeFilter==='all'||typeFilter==='properties')?tableBlock('Property Added by Staff',['Entry Date / Time','Staff','Property / Project','BHK / Type','Source','Broker / Owner','Location','Deal','Price / Rent','Approval','Notes'],propRowsHtml,'इस तारीख पर staff ने कोई property submit नहीं की।'):'';
+  const followRowsHtml=followups.filter(x=>chosenStaff==='all'||staffKey(x.staff_email)===chosenStaff).filter(x=>typeFilter==='all'||typeFilter==='followups').map(x=>[escM(stampLabel(x.created_at||x.follow_up_date)),escM(staffKey(x.staff_email)),escM(clientMap.get(String(x.client_id))||'Client'),escM(x.outcome||'—'),escM(x.notes||'—'),escM(x.follow_up_date||'—')]);
+  const followHtml=(typeFilter==='all'||typeFilter==='followups')?tableBlock('Follow-up Activity',['Entry Date / Time','Staff','Client','Outcome','Notes','Next Follow-up'],followRowsHtml,'इस तारीख पर कोई follow-up दर्ज नहीं है।'):'';
+  const dueRows=filteredDue.filter(x=>typeFilter==='all'||typeFilter==='due').map(x=>[escM(staffKey(x.staff)),escM(x.client.client_name||'Client'),escM(x.client.phone||'—'),escM(x.client.next_follow_up),escM(x.client.status||'Open')]);
+  const dueBlock=(typeFilter==='all'||typeFilter==='due')?tableBlock('Pending / Overdue Client Follow-ups',['Staff','Client','Mobile','Due Date','Status'],dueRows,'इस तारीख तक कोई pending follow-up नहीं है।'):'';
   const warningHtml=warnings.length?'<div class="notice error" role="status"><b>कुछ डेटा स्रोत नहीं खुल पाए:</b><br>'+warnings.map(escM).join('<br>')+'<br>बाकी उपलब्ध रिकॉर्ड नीचे दिखाए गए हैं।</div>':'';
-  table.innerHTML=warningHtml+staffTable+dueHtml+timeline;
+  table.innerHTML=warningHtml+staffHtml+clientHtml+visitHtml+propHtml+followHtml+dueBlock;
  }catch(err){
   summary.innerHTML='';
   table.textContent='Report error: '+(err.message||String(err))+' — कृपया database table/permission जाँचें।';
-  console.error('Daily follow-up report failed:',err);
+  console.error('Daily staff activity report failed:',err);
  }
 }
 if($m('daily-work-date'))$m('daily-work-date').onchange=loadDailyWork;
