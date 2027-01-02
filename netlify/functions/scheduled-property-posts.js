@@ -114,14 +114,14 @@ async function runSlot(base, key, siteUrl, schedule, slot, slotDate) {
       '&select=id,category,building,location,deal_type,price,sale_price,carpet_area,builtup_area,furnishing,photos' +
       '&order=created_at.desc&limit=500'),
     rest(base, key, 'marketing_post_runs?owner_user_id=eq.' + encodeURIComponent(owner) +
-      '&slot_date=gte.' + slotDate.slice(0, 8) + '01&select=property_id,created_at&limit=1000')
+      '&slot_date=gte.' + slotDate.slice(0, 8) + '01&select=property_id,slot_date,created_at&limit=1000')
   ]);
   const connection = connectionRows?.[0];
   if (!connection?.page_id || !connection?.page_access_token) throw new Error('Facebook Page connection is missing.');
   const platforms = (schedule.platforms || []).filter(p => p === 'facebook' || p === 'instagram');
   if (!platforms.length) return { skipped: true, reason: 'No supported platform selected.' };
 
-  const usedToday = new Set((history || []).filter(x => x.created_at && x.created_at.slice(0, 10) === slotDate).map(x => String(x.property_id)));
+  const usedToday = new Set((history || []).filter(x => x.slot_date === slotDate).map(x => String(x.property_id)));
   const usage = new Map();
   for (const item of history || []) {
     const id = String(item.property_id);
