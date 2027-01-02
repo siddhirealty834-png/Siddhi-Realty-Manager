@@ -110,7 +110,8 @@ async function runSlot(base, key, siteUrl, schedule, slot, slotDate) {
   const [connectionRows, properties, history] = await Promise.all([
     rest(base, key, 'meta_connections?owner_user_id=eq.' + encodeURIComponent(owner) +
       '&provider=eq.facebook&select=page_id,page_name,page_access_token,granted_scopes&limit=1'),
-    rest(base, key, 'properties?listing_source=eq.owner&or=(listing_status.eq.available,listing_status.is.null)' +
+    rest(base, key, 'properties?owner_user_id=eq.' + encodeURIComponent(owner) +
+      '&listing_source=eq.owner&or=(listing_status.eq.available,listing_status.is.null)' +
       '&select=id,category,building,location,deal_type,price,sale_price,carpet_area,builtup_area,furnishing,photos' +
       '&order=created_at.desc&limit=500'),
     rest(base, key, 'marketing_post_runs?owner_user_id=eq.' + encodeURIComponent(owner) +
