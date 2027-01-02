@@ -778,11 +778,12 @@ async function loadDailyWork(){
   const clients=clientRowsDaily.filter(x=>dayOf(x.created_at)===date);
   clients.forEach(x=>add(x.created_by,'clients',[x.client_name,x.phone,x.requirement,x.deal_type,x.budget,x.preferred_area,x.notes].filter(Boolean).join(' · '),x.created_at,{record:x}));
   const visits=visitRows.filter(x=>dayOf(x.created_at||x.visit_date)===date);
+  const adminBrokerVisits=brokerRows.filter(x=>dayOf(x.created_at||x.visit_date)===date);
   visits.forEach(x=>{
    const isBroker=x.visit_type==='broker_client_visit'||!!x.broker_name;
-   add(x.staff_email,isBroker?'broker':'direct',[isBroker?'Broker Party':'Direct Client',x.client_name,x.broker_name,x.property_name,x.property_category,x.deal_type,x.location,x.property_details,x.property_shown_status,x.visit_notes,x.feedback].filter(Boolean).join(' · '),x.created_at||x.visit_date,{record:x});
+   add(x.staff_email,isBroker?'broker':'direct',[isBroker?'Broker Party':'Direct Client',x.client_name||x.customer_name,x.broker_name,x.property_name,x.property_category,x.deal_type,x.location,x.property_details,x.property_shown_status,x.visit_notes,x.feedback].filter(Boolean).join(' · '),x.created_at||x.visit_date,{record:x});
   });
-  brokerRows.filter(x=>dayOf(x.created_at||x.visit_date)===date).forEach(x=>add('Admin','broker',[x.broker_name,x.broker_phone,x.property_shown,x.feedback].filter(Boolean).join(' · '),x.created_at||x.visit_date,{record:x}));
+  adminBrokerVisits.forEach(x=>add('Admin','broker',[x.broker_name,x.client_name,x.broker_phone,x.client_phone,x.property_shown,x.feedback].filter(Boolean).join(' · '),x.created_at||x.visit_date,{record:x}));
   const properties=propertyRows.filter(x=>dayOf(x.created_at||x.submitted_at)===date);
   properties.forEach(x=>{
    const isBroker=String(x.listing_source||'').toLowerCase()==='broker';
@@ -807,11 +808,11 @@ async function loadDailyWork(){
   summary.innerHTML=kpis.map(x=>'<div class="daily-report-kpi '+x[2]+'"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join('');
   const staffRows=Object.values(buckets).filter(x=>chosenStaff==='all'||x.email===chosenStaff).sort((a,b)=>a.email.localeCompare(b.email));
   const staffHtml=tableBlock('Staff-wise Summary',['Staff / Email','Clients Added','Direct Visits','Broker Parties','Owner Properties','Broker Properties','Follow-ups','Total'],staffRows.map(x=>[escM(x.email),x.clients,x.directVisits,x.brokerVisits,x.ownerProps,x.brokerProps,x.followups,'<b>'+(x.clients+x.directVisits+x.brokerVisits+x.ownerProps+x.brokerProps+x.followups)+'</b>']),'इस तारीख पर कोई staff activity दर्ज नहीं है।');
-  const clientRowsHtml=clients.filter(x=>chosenStaff==='all'||staffKey(x.created_by)===chosenStaff).filter(x=>typeFilter==='all'||typeFilter==='clients').map(x=>[escM(stampLabel(x.created_at)),escM(staffKey(x.created_by)),escM(x.client_name||'Client'),escM(x.phone||'—'),escM([x.requirement,x.deal_type,x.budget,x.preferred_area].filter(Boolean).join(' · ')),escM(x.notes||'')]);
+  const clientRowsHtml=clients.filter(x=>chosenStaff==='all'||staffKey(x.created_by)===chosenStaff).filter(x=>typeFilter==='all'||typeFilter==='clients').map(x=>[escM(stampLabel(x.created_at)),escM(staffKey(x.created_by)),escM(x.client_name||x.customer_name||'Client'),escM(x.phone||x.client_phone||x.customer_phone||'—'),escM([x.requirement,x.deal_type,x.budget,x.preferred_area].filter(Boolean).join(' · ')),escM(x.notes||'')]);
   const clientHtml=(typeFilter==='all'||typeFilter==='clients')?tableBlock('Clients Added',['Entry Date / Time','Staff','Client Name','Mobile','Requirement','Notes'],clientRowsHtml,'इस तारीख पर कोई नया client add नहीं हुआ।'):'';
-  const visitRowsHtml=visits.filter(x=>chosenStaff==='all'||staffKey(x.staff_email)===chosenStaff).filter(x=>{const k=(x.visit_type==='broker_client_visit'||x.broker_name)?'broker':'direct';return typeFilter==='all'||typeFilter===k;}).map(x=>{
-   const isBroker=x.visit_type==='broker_client_visit'||!!x.broker_name;
-   return [escM(stampLabel(x.created_at||x.visit_date)),escM(staffKey(x.staff_email)),badge(isBroker?'Broker Party':'Direct Client',isBroker?'broker':'direct'),escM(x.client_name|| (isBroker?'Party name not separately captured':'—')),escM(x.broker_name||'—'),escM([x.property_name,x.property_category,x.deal_type,x.location].filter(Boolean).join(' · ')),escM([x.property_shown_status,x.property_details,x.visit_notes,x.feedback].filter(Boolean).join(' · ')),escM(x.visit_date||'—')];
+  const visitRowsHtml=[...visits.map(x=>({row:x,staff:staffKey(x.staff_email),admin:false})),...adminBrokerVisits.map(x=>({row:x,staff:'Admin',admin:true}))].filter(item=>chosenStaff==='all'||item.staff===chosenStaff).filter(item=>{const x=item.row,k=item.admin||x.visit_type==='broker_client_visit'||!!x.broker_name?'broker':'direct';return typeFilter==='all'||typeFilter===k;}).map(item=>{
+   const x=item.row,isBroker=item.admin||x.visit_type==='broker_client_visit'||!!x.broker_name;
+   return [escM(stampLabel(x.created_at||x.visit_date)),escM(item.staff),badge(isBroker?'Broker Party':'Direct Client',isBroker?'broker':'direct'),escM(x.client_name||x.customer_name||(isBroker?'Party name not separately captured':'—')),escM(x.broker_name||'—'),escM([x.property_name||x.property_shown,x.property_category,x.deal_type,x.location].filter(Boolean).join(' · ')),escM([x.property_shown_status,x.property_details,x.visit_notes,x.feedback].filter(Boolean).join(' · ')),escM(x.visit_date||'—')];
   });
   const visitHtml=(typeFilter==='all'||typeFilter==='direct'||typeFilter==='broker')?tableBlock('Client Visit Details',['Entry Date / Time','Staff','Visit Type','Client / Party','Broker Name','Property Shown','Notes / Result','Visit Date'],visitRowsHtml,'इस तारीख पर कोई client visit दर्ज नहीं है।'):'';
   const propRowsHtml=properties.filter(x=>chosenStaff==='all'||staffKey(x.staff_email)===chosenStaff).filter(x=>typeFilter==='all'||typeFilter==='properties').map(x=>{
