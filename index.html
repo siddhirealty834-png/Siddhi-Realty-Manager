@@ -739,7 +739,7 @@ async function loadDailyWork(){
  const badge=(label,cls)=>'<span class="daily-report-badge '+cls+'">'+escM(label)+'</span>';
  const tableBlock=(title,headers,rows,empty)=>{
   return '<section class="daily-report-section"><h3>'+title+' ('+rows.length+')</h3><div class="daily-report-scroll"><table class="daily-report-table"><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
-   (rows.length?rows.map(row=>'<tr>'+row.map((cell,i)=>'<td class="'+(i===headers.length-2?'daily-report-note':'')+'">'+(cell||'—')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+headers.length+'" style="text-align:center;color:#718096;padding:20px">'+empty+'</td></tr>')+
+   (rows.length?rows.map(row=>'<tr>'+row.map((cell,i)=>'<td class="'+(i===headers.length-2?'daily-report-note':'')+'">'+(cell===null||cell===undefined||cell===''?'—':cell)+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+headers.length+'" style="text-align:center;color:#718096;padding:20px">'+empty+'</td></tr>')+
    '</tbody></table></div></section>';
  };
  try{
