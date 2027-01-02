@@ -27,7 +27,7 @@ select
   parking,
   tenant_preference
 from public.properties;
-revoke all on public.public_properties_floor_flat from public;
+revoke all on public.public_properties_floor_flat from public, anon, authenticated;
 grant select on public.public_properties_floor_flat to anon, authenticated;
 revoke select (flat_no, floor_no, owner_name, phone, broker, details) on public.properties from anon;
 commit;
