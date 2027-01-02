@@ -110,8 +110,7 @@ async function runSlot(base, key, siteUrl, schedule, slot, slotDate) {
   const [connectionRows, properties, history] = await Promise.all([
     rest(base, key, 'meta_connections?owner_user_id=eq.' + encodeURIComponent(owner) +
       '&provider=eq.facebook&select=page_id,page_name,page_access_token,granted_scopes&limit=1'),
-    rest(base, key, 'properties?owner_user_id=eq.' + encodeURIComponent(owner) +
-      '&listing_source=eq.owner&or=(listing_status.eq.available,listing_status.is.null)' +
+    rest(base, key, 'properties?listing_source=eq.owner&or=(listing_status.eq.available,listing_status.is.null)' +
       '&select=id,category,building,location,deal_type,price,sale_price,carpet_area,builtup_area,furnishing,photos' +
       '&order=created_at.desc&limit=500'),
     rest(base, key, 'marketing_post_runs?owner_user_id=eq.' + encodeURIComponent(owner) +
@@ -200,6 +199,9 @@ exports.handler = async () => {
   try {
     const schedules = await rest(base, key, 'marketing_schedules?enabled=eq.true&select=owner_user_id,platforms,posting_times,timezone');
     const results = [];
+    if ((schedules || []).length > 1) {
+      return json(409, { error: 'Multiple enabled marketing accounts exist, but properties are not linked to owner_user_id. Posting paused to prevent cross-account publishing.' });
+    }
     for (const schedule of schedules || []) {
       if (schedule.timezone && schedule.timezone !== 'Asia/Kolkata') continue;
       if (!(schedule.posting_times || []).includes(due)) continue;
